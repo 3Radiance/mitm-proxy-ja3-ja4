@@ -15,7 +15,9 @@ use tokio::{
     net::{lookup_host, TcpListener, TcpStream},
 };
 
+#[cfg(target_os = "linux")]
 use socket2::{Domain, Protocol, Socket, Type};
+#[cfg(target_os = "linux")]
 use std::net::SocketAddr;
 
 use tokio::time::Duration;
@@ -361,6 +363,7 @@ pub async fn upstream_connect_helper(host: &str, upstream: &str) -> Result<Conne
     }
 }
 
+#[cfg(target_os = "linux")]
 async fn set_mark(mark: u32, host: &str) -> Result<TcpStream> {
     let addr: SocketAddr = lookup_host(host)
         .await
@@ -387,7 +390,7 @@ async fn set_mark(mark: u32, host: &str) -> Result<TcpStream> {
 
     match socket.connect(&addr.into()) {
         Ok(_) => {}
-        Err(ref e) if e.raw_os_error() == Some(libc::EINPROGRESS) => {}
+        Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
         Err(e) => return Err(anyhow::anyhow!("Connect error: {e}")),
     }
 
@@ -408,4 +411,12 @@ async fn set_mark(mark: u32, host: &str) -> Result<TcpStream> {
         Ok(Err(e)) => Err(anyhow::anyhow!("Handshake failed: {e}")),
         Err(_) => Err(anyhow::anyhow!("Connection timed out")),
     }
+}
+
+#[cfg(not(target_os = "linux"))]
+async fn set_mark(mark: u32, host: &str) -> Result<TcpStream> {
+    // SO_MARK доступен только на Linux, на остальных платформах просто коннект
+    let _ = mark;
+    let stream = TcpStream::connect(host).await?;
+    Ok(stream)
 }

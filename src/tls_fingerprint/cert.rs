@@ -3,6 +3,7 @@ use moka::sync::Cache;
 use rcgen::{BasicConstraints, Certificate, CertificateParams, DnType, IsCa, KeyPair, SanType};
 use std::fs::OpenOptions;
 use std::io::Write;
+#[cfg(target_os = "linux")]
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::sync::Arc;
@@ -55,11 +56,18 @@ impl MitmCa {
     }
 
     fn write_key_secure(path: &Path, pem: &str) -> Result<()> {
+        #[cfg(target_os = "linux")]
         let mut file = OpenOptions::new()
             .write(true)
             .create(true)
             .truncate(true)
             .mode(0o600)
+            .open(path)?;
+        #[cfg(not(target_os = "linux"))]
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
             .open(path)?;
         file.write_all(pem.as_bytes())?;
         Ok(())

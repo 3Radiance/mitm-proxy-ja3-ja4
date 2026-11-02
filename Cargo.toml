@@ -34,5 +34,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "chrono"] }
 addr = "0.15.6"
 socket2 = "0.6.5"
 libc = "0.2.189"
+
+[target.'cfg(target_os = "linux")'.dependencies]
 nfq = "0.2.5"
 etherparse = "0.14"

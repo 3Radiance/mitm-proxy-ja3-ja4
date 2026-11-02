@@ -4,6 +4,7 @@ mod h1_fingerprint;
 mod h2_fingerprint;
 mod logging;
 mod proxy;
+#[cfg(target_os = "linux")]
 mod tcp_fingerprint;
 mod tls_fingerprint;
 
@@ -144,24 +145,33 @@ async fn main() -> Result<()> {
     let tcp_shutdown = Arc::clone(&tcp);
     let tcp_domains_shutdown = tcp_domains.clone();
 
-    let nfqueue_on = config.tcp.mark.is_some() || !tcp_domains.is_empty();
+    let mut nfqueue_on = false;
 
-    if nfqueue_on {
-        if config.tcp.qnum_syn == config.tcp.qnum_tcp {
-            return Err(anyhow::anyhow!("qnum_syn and qnum_tcp must be different"));
+    #[cfg(target_os = "linux")]
+    {
+        nfqueue_on = config.tcp.mark.is_some() || !tcp_domains.is_empty();
+
+        if nfqueue_on {
+            if config.tcp.qnum_syn == config.tcp.qnum_tcp {
+                return Err(anyhow::anyhow!("qnum_syn and qnum_tcp must be different"));
+            }
+            tokio::spawn(async move { tcp_fingerprint::syn::start_qnum_syn(tcp, tcp_domains).await });
+
+            tokio::spawn(async move {
+                tcp_fingerprint::tcp::start_qnum_tcp(tcp_clone, tcp_domains_clone).await
+            });
+
+            if let Err(e) = tcp_fingerprint::iptables::apply_auto_iptables(
+                tcp_clone_iptables,
+                tcp_domains_clone_iptables,
+            ) {
+                crate::log_tag!(warn, "IPT", "auto iptables failed: {:#}", e);
+            }
         }
-        tokio::spawn(async move { tcp_fingerprint::syn::start_qnum_syn(tcp, tcp_domains).await });
-
-        tokio::spawn(async move {
-            tcp_fingerprint::tcp::start_qnum_tcp(tcp_clone, tcp_domains_clone).await
-        });
-
-        if let Err(e) = tcp_fingerprint::iptables::apply_auto_iptables(
-            tcp_clone_iptables,
-            tcp_domains_clone_iptables,
-        ) {
-            crate::log_tag!(warn, "IPT", "auto iptables failed: {:#}", e);
-        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (tcp_clone, tcp_domains_clone, tcp_clone_iptables, tcp_domains_clone_iptables);
     }
 
     let mut exit_code = 0;
@@ -180,12 +190,19 @@ async fn main() -> Result<()> {
     }
 
     if nfqueue_on {
-        if let Err(e) =
-            tcp_fingerprint::iptables::remove_auto_iptables(tcp_shutdown, tcp_domains_shutdown)
+        #[cfg(target_os = "linux")]
         {
-            crate::log_tag!(warn, "IPT", "iptables cleanup failed: {:#}", e);
-        } else {
-            crate::log_tag!(info, "IPT", "iptables rules removed");
+            if let Err(e) =
+                tcp_fingerprint::iptables::remove_auto_iptables(tcp_shutdown, tcp_domains_shutdown)
+            {
+                crate::log_tag!(warn, "IPT", "iptables cleanup failed: {:#}", e);
+            } else {
+                crate::log_tag!(info, "IPT", "iptables rules removed");
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = (tcp_shutdown, tcp_domains_shutdown);
         }
     }
 

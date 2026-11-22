@@ -12,6 +12,7 @@ use std::pin::Pin;
 use tokio::time::Duration;
 
 pub async fn build_upstream_h2_builder(config: Arc<Http2Config>) -> Result<http2::client::Builder> {
+    config.validate()?;
     let mut builder = http2::client::Builder::new();
 
     let mut pseudo_builder = PseudoOrder::builder();
@@ -89,6 +90,14 @@ pub fn set_settings_frame(
         if let Some(v) = settings.max_header_list_size {
             builder.max_header_list_size(v as u32);
         }
+
+        if let Some(v) = settings.enable_connect_protocol {
+            builder.enable_connect_protocol(v);
+        }
+
+        if let Some(v) = settings.no_rfc7540_priorities {
+            builder.no_rfc7540_priorities(v);
+        }
     }
 
     Ok(())
@@ -120,6 +129,7 @@ pub async fn upstream_reconnect(proxydata: ConnectionData) -> Result<SslStream<T
 
     let mut ssl = remote_ssl.configure()?.into_ssl(&proxydata.sni)?;
 
+    tls_fingerprint::helpers::set_key_shares(&mut ssl, &proxydata.tls)?;
     tls_fingerprint::helpers::set_alps(&mut ssl, proxydata.http2.clone(), proxydata.tls.clone());
     tls_fingerprint::ech::set_ech(
         &mut ssl,

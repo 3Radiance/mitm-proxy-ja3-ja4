@@ -178,6 +178,7 @@ async fn handle(client: TcpStream, router: Arc<Router>) -> Result<()> {
 
     let mut ssl = remote_ssl.configure()?.into_ssl(&sni)?;
 
+    tls_fingerprint::helpers::set_key_shares(&mut ssl, &handle.tls)?;
     tls_fingerprint::helpers::set_alps(&mut ssl, handle.http2.clone(), handle.tls.clone());
     tls_fingerprint::ech::set_ech(
         &mut ssl,

@@ -52,6 +52,8 @@ pub struct PartialTlsConfig {
     #[serde(default, deserialize_with = "deserialize_some")]
     pub curves: Option<Option<Vec<String>>>,
     #[serde(default, deserialize_with = "deserialize_some")]
+    pub key_shares: Option<Option<Vec<String>>>,
+    #[serde(default, deserialize_with = "deserialize_some")]
     pub signature_algorithms: Option<Option<Vec<String>>>,
     #[serde(default, deserialize_with = "deserialize_some")]
     pub extensions_order: Option<Option<Vec<String>>>,
@@ -66,6 +68,8 @@ pub struct PartialTlsConfig {
     #[serde(default)]
     pub alps: Option<bool>,
     #[serde(default)]
+    pub alps_use_new_codepoint: Option<bool>,
+    #[serde(default)]
     pub session_ticket: Option<bool>,
     #[serde(default)]
     pub grease_enabled: Option<bool>,
@@ -73,6 +77,14 @@ pub struct PartialTlsConfig {
     pub enable_ech: Option<bool>,
     #[serde(default)]
     pub enable_ech_grease: Option<bool>,
+    #[serde(default)]
+    pub aes_hw_override: Option<bool>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub min_tls_version: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub max_tls_version: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub trust_anchors: Option<Option<String>>,
     #[serde(default, deserialize_with = "deserialize_some")]
     pub delegated_credentials: Option<Option<Vec<String>>>,
     #[serde(default, deserialize_with = "deserialize_some")]
@@ -96,6 +108,10 @@ pub struct PartialSettings {
     pub max_frame_size: Option<Option<u32>>,
     #[serde(default, deserialize_with = "deserialize_some")]
     pub max_header_list_size: Option<Option<u32>>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub enable_connect_protocol: Option<Option<bool>>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    pub no_rfc7540_priorities: Option<Option<bool>>,
 }
 
 #[derive(Debug, Deserialize, Clone, Default)]
@@ -206,6 +222,10 @@ impl PartialTlsConfig {
                 .unwrap_or_else(|| base.cipher_suites.clone()),
             alpn: self.alpn.clone().unwrap_or_else(|| base.alpn.clone()),
             curves: self.curves.clone().unwrap_or_else(|| base.curves.clone()),
+            key_shares: self
+                .key_shares
+                .clone()
+                .unwrap_or_else(|| base.key_shares.clone()),
             signature_algorithms: self
                 .signature_algorithms
                 .clone()
@@ -218,16 +238,30 @@ impl PartialTlsConfig {
                 .cert_compression
                 .clone()
                 .unwrap_or_else(|| base.cert_compression.clone()),
-            permute_extensions: self.permute_extensions.unwrap_or(base.permute_extensions),
-            status_request: self.status_request.unwrap_or(base.status_request),
+            permute_extensions: self.permute_extensions.or(base.permute_extensions),
+            status_request: self.status_request.or(base.status_request),
             signed_certificate_timestamp: self
                 .signed_certificate_timestamp
-                .unwrap_or(base.signed_certificate_timestamp),
-            alps: self.alps.unwrap_or(base.alps),
-            session_ticket: self.session_ticket.unwrap_or(base.session_ticket),
-            grease_enabled: self.grease_enabled.unwrap_or(base.grease_enabled),
-            enable_ech: self.enable_ech.unwrap_or(base.enable_ech),
-            enable_ech_grease: self.enable_ech_grease.unwrap_or(base.enable_ech_grease),
+                .or(base.signed_certificate_timestamp),
+            alps: self.alps.or(base.alps),
+            alps_use_new_codepoint: self.alps_use_new_codepoint.or(base.alps_use_new_codepoint),
+            session_ticket: self.session_ticket.or(base.session_ticket),
+            grease_enabled: self.grease_enabled.or(base.grease_enabled),
+            enable_ech: self.enable_ech.or(base.enable_ech),
+            enable_ech_grease: self.enable_ech_grease.or(base.enable_ech_grease),
+            aes_hw_override: self.aes_hw_override.or(base.aes_hw_override),
+            min_tls_version: self
+                .min_tls_version
+                .clone()
+                .unwrap_or_else(|| base.min_tls_version.clone()),
+            max_tls_version: self
+                .max_tls_version
+                .clone()
+                .unwrap_or_else(|| base.max_tls_version.clone()),
+            trust_anchors: self
+                .trust_anchors
+                .clone()
+                .unwrap_or_else(|| base.trust_anchors.clone()),
             delegated_credentials: self
                 .delegated_credentials
                 .clone()
@@ -251,6 +285,12 @@ impl PartialSettings {
             max_header_list_size: self
                 .max_header_list_size
                 .unwrap_or(base.max_header_list_size),
+            enable_connect_protocol: self
+                .enable_connect_protocol
+                .unwrap_or(base.enable_connect_protocol),
+            no_rfc7540_priorities: self
+                .no_rfc7540_priorities
+                .unwrap_or(base.no_rfc7540_priorities),
         }
     }
 }

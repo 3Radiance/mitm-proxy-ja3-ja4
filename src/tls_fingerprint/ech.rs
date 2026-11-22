@@ -40,15 +40,15 @@ pub async fn set_ech(
     upstream: Arc<Option<String>>,
     cache: Arc<EchCache>,
 ) -> Result<()> {
-    if !tls.enable_ech {
-        if tls.enable_ech_grease {
+    if tls.enable_ech != Some(true) {
+        if tls.enable_ech_grease == Some(true) {
             ssl.set_enable_ech_grease(true);
         }
         return Ok(());
     }
 
     if target_domain.parse::<IpAddr>().is_ok() {
-        if tls.enable_ech_grease {
+        if tls.enable_ech_grease == Some(true) {
             ssl.set_enable_ech_grease(true);
         }
         return Ok(());
@@ -57,7 +57,7 @@ pub async fn set_ech(
         crate::log_tag!(debug, "ECH", "CACHE HIT: {}", target_domain);
         if let Some(config) = ech_config {
             ssl.set_ech_config_list(&config)?;
-        } else if tls.enable_ech_grease {
+        } else if tls.enable_ech_grease == Some(true) {
             ssl.set_enable_ech_grease(true);
         }
 
@@ -75,7 +75,7 @@ pub async fn set_ech(
         crate::log_tag!(debug, "ECH", "CACHE HIT: {}", target_domain);
         if let Some(config) = ech_config {
             ssl.set_ech_config_list(&config)?;
-        } else if tls.enable_ech_grease {
+        } else if tls.enable_ech_grease == Some(true) {
             ssl.set_enable_ech_grease(true);
         }
 
@@ -144,7 +144,7 @@ pub async fn set_ech(
                 .await;
         }
         None => {
-            if tls.enable_ech_grease {
+            if tls.enable_ech_grease == Some(true) {
                 ssl.set_enable_ech_grease(true);
             }
             cache.cache.insert(target_domain.to_string(), None).await;
@@ -201,6 +201,8 @@ async fn upstream_for_ech(
     let remote_ssl = tls_fingerprint::tls::create_ssl_acceptor_upstream(tls.clone()).await?;
 
     let mut ssl = remote_ssl.configure()?.into_ssl(&doh_domain)?;
+
+    tls_fingerprint::helpers::set_key_shares(&mut ssl, &tls)?;
 
     tls_fingerprint::helpers::set_alps(&mut ssl, http2.clone(), tls.clone());
 

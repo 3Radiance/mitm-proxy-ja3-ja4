@@ -1,5 +1,5 @@
 use anyhow::Result;
-use btls::ssl::ExtensionType;
+use btls::ssl::{ExtensionType, KeyShare, SslVersion};
 use http2::frame::PseudoId;
 use http2::frame::SettingId;
 use http2::frame::{Priority, StreamDependency};
@@ -67,17 +67,23 @@ pub struct TlsConfig {
     pub cipher_suites: Option<Vec<String>>,
     pub alpn: Option<Vec<String>>,
     pub curves: Option<Vec<String>>,
+    pub key_shares: Option<Vec<String>>,
     pub signature_algorithms: Option<Vec<String>>,
     pub extensions_order: Option<Vec<String>>,
     pub cert_compression: Option<Vec<String>>,
-    pub permute_extensions: bool,
-    pub status_request: bool,
-    pub signed_certificate_timestamp: bool,
-    pub alps: bool,
-    pub session_ticket: bool,
-    pub grease_enabled: bool,
-    pub enable_ech: bool,
-    pub enable_ech_grease: bool,
+    pub permute_extensions: Option<bool>,
+    pub status_request: Option<bool>,
+    pub signed_certificate_timestamp: Option<bool>,
+    pub alps: Option<bool>,
+    pub alps_use_new_codepoint: Option<bool>,
+    pub session_ticket: Option<bool>,
+    pub grease_enabled: Option<bool>,
+    pub enable_ech: Option<bool>,
+    pub enable_ech_grease: Option<bool>,
+    pub aes_hw_override: Option<bool>,
+    pub min_tls_version: Option<String>,
+    pub max_tls_version: Option<String>,
+    pub trust_anchors: Option<String>,
     pub delegated_credentials: Option<Vec<String>>,
     pub record_size_limit: Option<u16>,
     pub doh: Option<Vec<String>>,
@@ -132,6 +138,8 @@ pub struct Settings {
     pub initial_window_size: Option<u32>,
     pub max_frame_size: Option<u32>,
     pub max_header_list_size: Option<u32>,
+    pub enable_connect_protocol: Option<bool>,
+    pub no_rfc7540_priorities: Option<bool>,
 }
 
 impl AppConfig {
@@ -175,7 +183,9 @@ impl TlsConfig {
                         "signature_algorithms" => Ok(ExtensionType::SIGNATURE_ALGORITHMS),
                         "alpn" => Ok(ExtensionType::APPLICATION_LAYER_PROTOCOL_NEGOTIATION),
                         "padding" => Ok(ExtensionType::PADDING),
-                        "signed_certificate_timestamp" => Ok(ExtensionType::CERTIFICATE_TIMESTAMP),
+                        "signed_certificate_timestamp" | "certificate_timestamp" => {
+                            Ok(ExtensionType::CERTIFICATE_TIMESTAMP)
+                        }
                         "extended_master_secret" => Ok(ExtensionType::EXTENDED_MASTER_SECRET),
                         "session_ticket" => Ok(ExtensionType::SESSION_TICKET),
                         "supported_versions" => Ok(ExtensionType::SUPPORTED_VERSIONS),
@@ -209,9 +219,86 @@ impl TlsConfig {
             })
             .transpose()
     }
+
+    pub fn parse_key_shares(&self) -> anyhow::Result<Option<Vec<KeyShare>>> {
+        self.key_shares
+            .as_ref()
+            .map(|shares| {
+                shares
+                    .iter()
+                    .map(|s| match s.as_str() {
+                        "X25519" => Ok(KeyShare::X25519),
+                        "X25519MLKEM768" => Ok(KeyShare::X25519_MLKEM768),
+                        "X25519Kyber768Draft00" => Ok(KeyShare::X25519_KYBER768_DRAFT00),
+                        "P256Kyber768Draft00" => Ok(KeyShare::P256_KYBER768_DRAFT00),
+                        "P-256" => Ok(KeyShare::P256),
+                        "P-384" => Ok(KeyShare::P384),
+                        "P-521" => Ok(KeyShare::P521),
+                        "MLKEM1024" => Ok(KeyShare::MLKEM1024),
+                        "ffdhe2048" => Ok(KeyShare::FFDHE2048),
+                        "ffdhe3072" => Ok(KeyShare::FFDHE3072),
+                        _ => Err(anyhow::anyhow!("unknown key share: {s}")),
+                    })
+                    .collect()
+            })
+            .transpose()
+    }
+
+    pub fn parse_min_tls_version(&self) -> anyhow::Result<Option<SslVersion>> {
+        parse_tls_version("min_tls_version", self.min_tls_version.as_deref())
+    }
+
+    pub fn parse_max_tls_version(&self) -> anyhow::Result<Option<SslVersion>> {
+        parse_tls_version("max_tls_version", self.max_tls_version.as_deref())
+    }
+}
+
+fn parse_tls_version(field: &str, v: Option<&str>) -> anyhow::Result<Option<SslVersion>> {
+    let Some(v) = v else {
+        return Ok(None);
+    };
+    let version = match v.to_ascii_lowercase().as_str() {
+        "tls1" | "tls1.0" => SslVersion::TLS1,
+        "tls1.1" => SslVersion::TLS1_1,
+        "tls1.2" => SslVersion::TLS1_2,
+        "tls1.3" => SslVersion::TLS1_3,
+        _ => anyhow::bail!("invalid {field}: '{v}' (expected tls1.0, tls1.1, tls1.2 or tls1.3)"),
+    };
+    Ok(Some(version))
 }
 
 impl Http2Config {
+    pub fn validate(&self) -> anyhow::Result<()> {
+        use anyhow::bail;
+        const MAX_WINDOW: u32 = (1 << 31) - 1;
+        if let Some(s) = &self.settings {
+            if let Some(v) = s.max_frame_size {
+                if !(16_384..=16_777_215).contains(&v) {
+                    bail!("settings.max_frame_size = {v}: must be in 16384..=16777215");
+                }
+            }
+            if let Some(v) = s.initial_window_size {
+                if v > MAX_WINDOW {
+                    bail!("settings.initial_window_size = {v}: must be <= {MAX_WINDOW}");
+                }
+            }
+        }
+        if let Some(v) = self.connection_window_update {
+            if v > MAX_WINDOW {
+                bail!("connection_window_update = {v}: must be <= {MAX_WINDOW}");
+            }
+        }
+        if let Some(id) = self.initial_stream_id {
+            if id % 2 == 0 {
+                bail!("initial_stream_id = {id}: client stream ids must be odd");
+            }
+        }
+        self.parse_pseudo_headers()?;
+        self.parse_settings_order()?;
+        self.apply_http_headers(&http::HeaderMap::new())?;
+        Ok(())
+    }
+
     pub fn parse_pseudo_headers(&self) -> anyhow::Result<Vec<PseudoId>> {
         self.pseudo_headers_order
             .as_ref()
@@ -243,6 +330,8 @@ impl Http2Config {
                         "initial_window_size" => Ok(SettingId::InitialWindowSize),
                         "max_frame_size" => Ok(SettingId::MaxFrameSize),
                         "max_header_list_size" => Ok(SettingId::MaxHeaderListSize),
+                        "enable_connect_protocol" => Ok(SettingId::EnableConnectProtocol),
+                        "no_rfc7540_priorities" => Ok(SettingId::NoRfc7540Priorities),
                         _ => Err(anyhow::anyhow!("unknown setting: {name}")),
                     })
                     .collect()
@@ -393,6 +482,18 @@ impl Http2Config {
                             if let Some(val) = settings.max_header_list_size {
                                 bytes.extend_from_slice(&6u16.to_be_bytes());
                                 bytes.extend_from_slice(&val.to_be_bytes());
+                            }
+                        }
+                        "enable_connect_protocol" => {
+                            if let Some(val) = settings.enable_connect_protocol {
+                                bytes.extend_from_slice(&8u16.to_be_bytes());
+                                bytes.extend_from_slice(&(val as u32).to_be_bytes());
+                            }
+                        }
+                        "no_rfc7540_priorities" => {
+                            if let Some(val) = settings.no_rfc7540_priorities {
+                                bytes.extend_from_slice(&9u16.to_be_bytes());
+                                bytes.extend_from_slice(&(val as u32).to_be_bytes());
                             }
                         }
                         _ => {}

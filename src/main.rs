@@ -4,6 +4,8 @@ mod h1_fingerprint;
 mod h2_fingerprint;
 mod logging;
 mod proxy;
+#[cfg(test)]
+mod tests;
 #[cfg(target_os = "linux")]
 mod tcp_fingerprint;
 mod tls_fingerprint;

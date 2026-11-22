@@ -5,6 +5,10 @@ example:
     cert: /home/radiance-root/mitm-proxy-ja3-ja4/ca.crt
     key: /home/radiance-root/mitm-proxy-ja3-ja4/ca.key
 
+  # L4 (marks, iptables, NFQUEUE) needs cap_net_admin,cap_net_raw=+eip
+  # on the binary — or root. Apply with:
+  #   sudo setcap 'cap_net_admin,cap_net_raw=+eip' /path/to/mitm-proxy-ja3-ja4
+  # and re-apply after every `cargo build` (file caps don't survive it).
   tcp:
     mark: null
     qnum_syn: 301
@@ -47,6 +51,7 @@ example:
       - X25519
       - P-256
       - P-384
+    key_shares: null
     signature_algorithms:
       - ecdsa_secp256r1_sha256
       - rsa_pss_rsae_sha256
@@ -76,10 +81,15 @@ example:
     status_request: true
     signed_certificate_timestamp: true
     alps: true
+    alps_use_new_codepoint: true
     session_ticket: true
     grease_enabled: true
     enable_ech: true
     enable_ech_grease: true
+    aes_hw_override: null
+    min_tls_version: null
+    max_tls_version: null
+    trust_anchors: null
     delegated_credentials:
       - ecdsa_secp256r1_sha256
       - ecdsa_secp384r1_sha384
@@ -98,6 +108,8 @@ example:
       initial_window_size: 6291456
       max_frame_size: 16384
       max_header_list_size: null
+      enable_connect_protocol: null
+      no_rfc7540_priorities: null
     settings_order:
       - HEADER_TABLE_SIZE
       - ENABLE_PUSH

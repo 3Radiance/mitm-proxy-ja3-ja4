@@ -39,11 +39,16 @@ http2:
     initial_window_size: 6291456
     max_frame_size: 16384
     max_header_list_size: null
+    enable_connect_protocol: null
+    no_rfc7540_priorities: null
   settings_order:
     - HEADER_TABLE_SIZE
     - ENABLE_PUSH
     - INITIAL_WINDOW_SIZE
     - MAX_FRAME_SIZE
+    - MAX_HEADER_LIST_SIZE
+    - ENABLE_CONNECT_PROTOCOL
+    - NO_RFC7540_PRIORITIES
   connection_window_update: 15663105
   initial_stream_id: null
   priority_frames: null
@@ -81,6 +86,8 @@ always sent:
 | `initial_window_size` | Per-stream flow-control window. |
 | `max_frame_size` | Max frame payload size. |
 | `max_header_list_size` | Max header list size. `null` = omit. |
+| `enable_connect_protocol` | Extended CONNECT (RFC 8441). `null` = omit. |
+| `no_rfc7540_priorities` | RFC 9113 priorities instead of RFC 7540. `null` = omit. |
 
 If the whole `settings` object is missing, no values are customized and
 the client's defaults apply.
@@ -97,11 +104,20 @@ MAX_CONCURRENT_STREAMS
 INITIAL_WINDOW_SIZE
 MAX_FRAME_SIZE
 MAX_HEADER_LIST_SIZE
+ENABLE_CONNECT_PROTOCOL
+NO_RFC7540_PRIORITIES
 ```
 
-Unknown names are a handshake-time error — the order list is validated
-when the builder is created, so a typo fails fast on the first `h2`
-connection instead of silently producing a wrong fingerprint.
+Names are case-insensitive. Unknown names are a handshake-time error
+— the order list is validated when the builder is created, so a typo
+fails fast on the first `h2` connection instead of silently producing
+a wrong fingerprint.
+
+Order is kept even for parameters without a value in `settings`: a
+`null` entry is not sent, but its position is reserved, so enabling it
+later lands it at its own place in the frame rather than at the end.
+Browser profiles keep all eight names in the list while assigning
+values to only some of them.
 
 ### `connection_window_update` — connection window
 
@@ -237,6 +253,8 @@ HEADERS → DATA → DATA → TRAILERS + END_STREAM (trailers)
 When `tls.alps` is `true`, the same `settings` + `settings_order` are
 re-encoded as the TLS ALPS payload for `h2` (see `TLS.md`) — browsers
 use that exact encoding, so one config drives both wire locations.
+This covers the extended settings too (`enable_connect_protocol`,
+`no_rfc7540_priorities` land at codepoints 8 and 9).
 Keep them in sync with the target browser; a mismatch between the
 SETTINGS frame and the ALPS payload is itself a fingerprint signal.
 
@@ -254,8 +272,11 @@ instance — pair with Multi-Account Containers on the browser side.
 - `settings_order`, `pseudo_headers_order` entries are validated —
   unknown names error the connection instead of degrading silently.
   Double-check spelling against the vocabularies above.
-- `settings` values outside the protocol range (e.g. absurd
-  `max_frame_size`) are rejected by the HTTP/2 stack at handshake time.
+- `settings` values outside the protocol range are rejected up front
+  (`max_frame_size` must be in 16384–16777215, windows must not exceed
+  2147483647), and `initial_stream_id` must be odd — the profile is
+  validated when the builder is created, so a bad value fails fast
+  instead of producing a broken handshake.
 - `initial_stream_id` colliding with `priority_frames` IDs kills the
   connection — prefer `null` and let it derive.
 - `end_stream_on_headers` only reshapes empty requests; bodied requests

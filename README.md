@@ -1,98 +1,90 @@
-# mitm-proxy-ja3-ja4
+<p align="center">
+  <img src="assets/logo.svg" alt="mitm-proxy-ja3-ja4" width="220">
+</p>
 
-[English](README.md) | [Русский](README.ru.md)
+<h1 align="center">mitm-proxy-ja3-ja4</h1>
 
-An HTTP MITM proxy built with Rust, `tokio`, and `btls`.
+<p align="center">
+  <b>An MITM proxy where the fingerprint is not a preset — it's your config.</b>
+</p>
 
-This project has been completely rewritten to leverage `btls` (BoringSSL) for advanced TLS fingerprinting capabilities. The TLS fingerprinting layer (JA3/JA4) is now fully spoofable — cipher suites, curves, signature algorithms, ALPN, record size limit, certificate compression, GREASE, extension permutation/ordering, OCSP stapling, Certificate Transparency (SCT), session tickets, ALPS, and Encrypted Client Hello (ECH, resolved live via DoH, with GREASE fallback) are all driven by a YAML profile. HTTP/2 fingerprinting (Akamai) and HTTP/1.1 header ordering/rewriting are also fully configurable. TCP (L4) fingerprinting is live too: SYN packets of upstream connections are rewritten in NFQUEUE (TTL, window size, MSS, window scale, DF flag, timestamps, exact TCP option order, per-domain marks) with automatic iptables management.
+<p align="center">
+  English | <a href="README.ru.md">Русский</a>
+</p>
 
-### TLS Fingerprint Spoofing Configuration
+Every byte of JA3/JA4, the Akamai HTTP/2 hash and the TCP handshake is
+yours to set: order, presence, values.
 
-[TLS](docs/eng/TLS.md)
+## Why this exists
 
-### HTTP/2 Fingerprint Spoofing Configuration
+Everything that profiles clients — bot protection, antifraud, every
+"browser checker" site — looks at the same three things: the TLS
+ClientHello (JA3/JA4), the HTTP/2 handshake (Akamai hash) and the TCP
+SYN. And every tool that claims to spoof them works the same way: it
+hands you a dropdown — `chrome`, `firefox`, `safari` — take it or leave
+it.
 
-[HTTP/2](docs/eng/HTTP2.md)
+That breaks the moment you step outside the menu:
 
-### TCP Fingerprint Spoofing Configuration
+- you need one byte different from stock Chrome — a trimmed cipher
+  list for a picky checker, no ECH for a hostile middlebox, a custom
+  header order;
+- the checker has learned your preset's exact hash and flags it;
+- you need a hybrid that doesn't exist in nature — Firefox-style TLS
+  with your own headers, Chrome ciphers with no ALPS;
+- you need ten different fingerprints at once, per domain, through a
+  single proxy instance.
 
-[TCP](docs/eng/TCP.md)
+A preset can't do any of that. A preset is someone else's fingerprint
+frozen in time: you can't see what bytes it sends, you can't change
+one of them, and when the checker moves on, you're stuck waiting for an
+update. This proxy goes the opposite way: there is no "chrome mode".
+There is a YAML profile where each knob of the ClientHello, the
+SETTINGS frame, the header pipeline and the SYN packet is exposed —
+and validated loudly instead of degrading silently. Copy a real
+browser once, then change whatever you want, one field at a time, and
+verify the result against the checker through the proxy itself.
 
-## Features (Current Implementation)
+## How it works
 
-* **MITM (Man-in-the-Middle)** — Transparent HTTPS interception. It uses `rcgen` to dynamically issue and sign certificates on-the-fly, caching them via `moka` for performance.
-
-* **BoringSSL Integration** — Uses `btls` and `tokio-btls` for TLS handshake handling and MITM interception.
-
-* **TLS Fingerprint Spoofing (JA3/JA4) — complete.** The upstream TLS connection is built entirely from a YAML profile passed via `-c` / `--config <path>` (see `config.yaml` for the format):
-
-  * Cipher suites, in strict caller-defined order.
-  * Elliptic curves.
-  * Signature algorithms.
-  * ALPN negotiation based on the protocol actually selected by the upstream server.
-  * Record size limit.
-  * Certificate compression (`brotli`, `zlib`, `zstd`) with real decompression support.
-  * GREASE.
-  * Exact TLS extension ordering in the ClientHello, or Chrome-style random permutation.
-  * OCSP stapling, Certificate Transparency (SCT), session ticket, and ALPS (Application-Layer Protocol Settings) toggles.
-  * Encrypted Client Hello (ECH) — the real ECH config is resolved live over DoH (HTTPS/SVCB record lookup) for each upstream host, using the same TLS/HTTP2 fingerprint profile for the DoH request itself; falls back to ECH GREASE (or nothing) when no config is found, independently configurable — see `TLS.md` for details.
-
-* **Upstream-First ALPN Negotiation** — The proxy establishes and negotiates TLS with the upstream server before completing the browser-side TLS handshake. The ALPN selected by the upstream server is then used to configure the client-side TLS acceptor, preventing the browser from selecting a protocol that the upstream connection does not support.
-
-* **HTTP/2 Fingerprint Spoofing (Akamai)** — Fully configurable HTTP/2 fingerprinting through the YAML profile:
-
-  * HTTP/2 SETTINGS values and exact SETTINGS ordering.
-  * Connection-level flow-control window updates.
-  * Configurable initial stream ID with automatic calculation when priority frames are configured.
-  * HTTP/2 priority frames and request header priority.
-  * Configurable `END_STREAM` placement for empty requests.
-  * Pseudo-header ordering.
-  * HTTP header ordering.
-  * HTTP header replacement, addition, and removal.
-  * Streaming request and response body forwarding without buffering the complete body.
-  * HTTP/2 trailers support.
-
-* **HTTP/1.1 Header Spoofing** — Configurable header order and content for plain HTTP/1.1 upstream connections (when ALPN doesn't negotiate `h2`), mirroring the same override/removal semantics used for HTTP/2.
-
-* **TCP Fingerprint Spoofing (L4) — complete.** Outgoing upstream connections are fingerprinted at the packet level via Linux NFQUEUE (`src/tcp_fingerprint/`):
-
-  * SYN rewriting: TTL, window size, DF flag, MSS / window-scale values, timestamp toggle, exact TCP option order (or in-place value patching when no order is set), with checksum recalculation.
-  * Established-flow queue patching TTL/DF only (IPv6 hop limit supported); every packet gets an `Accept` verdict by default so queues never stall.
-  * `SO_MARK`-based routing to per-domain TCP profiles, automatic iptables management (top-inserted above tools like zapret/nfqws, deduplicated, removed on Ctrl+C shutdown) with `--queue-bypass` safety.
-  * See `TCP.md` and the `tcp` block in `config.yaml`.
-
-* **Upstream HTTP Proxy Support** — Can proxy connections through an upstream HTTP proxy via the `CONNECT` method.
-
-* **Per-Domain Profile Routing** — Pass `-d` / `--domain <path>` with a map of domain patterns to partial profile overlays (see `domain.yaml`). Each connection is matched by SNI (exact → `*.root` → `*.label.*` → `label.*` → base profile) and served with its own TCP/TLS/HTTP2/HTTP1/upstream settings, prebuilt once at startup. Only the fields that differ from the base profile need to be specified; everything else is inherited.
-
-* **Asynchronous** — Built on `tokio` for high-performance, non-blocking asynchronous I/O.
-
-## Requirements
-
-- Rust (edition 2021)
-- Linux (required for the NFQUEUE L4 features)
-- Root or `cap_net_admin,cap_net_raw=+eip` (for `SO_MARK`, NFQUEUE bind, and automatic iptables; without it set `"auto_iptables": false` in the `tcp` block and apply the mangle rules by hand — see `TCP.md`)
-- Firefox with [Multi-Account Containers](https://addons.mozilla.org/firefox/addon/multi-account-containers/) (highly recommended for leveraging multiple fingerprints simultaneously)
-
-## Logging
-
-The proxy uses `tracing` with per-module filtering via `RUST_LOG`.
-
-Examples:
-
-```bash
-RUST_LOG='H2=error' cargo run --release -- -c profile.yaml
-RUST_LOG='TCP=debug,H2=error,TLS=warn' cargo run --release -- -c profile.yaml
-RUST_LOG='CA=info,TLS=warn,H2=error' cargo run --release -- -c profile.yaml
+```
+browser ──CONNECT──▶ proxy ──profile by SNI──▶ upstream TCP (L4-shaped)
+                         │
+                         ├──TLS handshake FIRST (your ClientHello)──▶ server
+                         │       └── ALPS, key shares, ECH (live DoH) included
+                         │
+                         └──◀── server's ALPN ── forged cert + same ALPN ──▶ browser
+                                 ├── h2 ──▶ reordered HEADERS, your SETTINGS ──▶ upstream
+                                 └── h1 ──▶ reordered headers ──▶ upstream
 ```
 
-Supported tags are the same module names used in the code: `TCP`, `HTTP`, `H1`, `H2`, `TLS`, `CA`, `ECH`, `CFG`, `IPT`, `NFQUEUE`, `Runtime`.
+The order matters. The proxy shakes hands with the upstream **first**,
+with your ClientHello, and only then completes the handshake with the
+browser — replaying the ALPN the server actually chose. The browser can
+never negotiate a protocol the upstream connection doesn't speak, and
+what the checker behind the upstream sees is your profile, byte for
+byte. The browser-facing side is generic: a forged certificate (issued
+on the fly, signed by your local CA) and the upstream's ALPN.
 
-Log lines include a timestamp by default, so debugging sessions are easier to correlate.
+## What's configurable
 
-## Installation & Usage
+| Layer | Doc | In short |
+|---|---|---|
+| TLS (JA3/JA4) | [TLS](docs/eng/TLS.md) | Cipher order, curves + key shares, sigalgs, TLS version bounds, ALPN, extensions + exact order or Chrome-style permutation, GREASE, cert compression, OCSP/SCT/session ticket, ALPS + codepoint, AES override, trust anchors, live ECH over DoH with GREASE fallback. |
+| HTTP/2 (Akamai) | [HTTP/2](docs/eng/HTTP2.md) | SETTINGS values + exact order (incl. extended CONNECT / RFC 9113), connection window, priorities, stream IDs, pseudo-header and header order, header replace/add/remove, `END_STREAM` placement, trailers, streaming bodies. |
+| HTTP/1.1 | [HTTP/2](docs/eng/HTTP2.md) | Same header order/override semantics for upstreams that don't negotiate `h2`. |
+| TCP (L4) | [TCP](docs/eng/TCP.md) | SYN rewriting in NFQUEUE — TTL, window, MSS, window scale, DF, timestamps, exact option order — per-domain marks, automatic iptables that clean up after themselves. |
+
+Any field can be overridden per domain (`-d domain.yaml`): only what
+differs from the base profile, everything else inherited. Different
+domains through one proxy instance can present completely different
+fingerprints — pair with per-domain ALPN behavior and Firefox
+Multi-Account Containers on the browser side.
+
+## Quick start
 
 ### 1. Build
+
 ```bash
 git clone https://github.com/3Radiance/mitm-proxy-ja3-ja4.git
 cd mitm-proxy-ja3-ja4
@@ -101,166 +93,120 @@ cargo build --release
 
 ### 2. Run
 
-All settings — port, upstream proxy, and CA file paths — live in the YAML config passed via `-c` / `--config <path>`. There are no `--port` / `--upstream` CLI flags.
+Everything — port, upstream proxy, CA paths, all fingerprints — lives
+in one YAML file. There are no `--port` / `--upstream` CLI flags.
 
 ```yaml
-config: 
+config:
   port: 9090
-  upstream_proxy: "127.0.0.1:10808"
+  upstream_proxy: "127.0.0.1:10808"   # null = direct connection
   cert: "/path/to/ca.crt"
   key: "/path/to/ca.key"
 ```
 
-To run without an upstream proxy, set `upstream_proxy: null`.
-
 ```bash
-cargo run --release -- --config profile.yaml
-# or
 cargo run --release -- -c profile.yaml
 ```
 
-Upon the first run, if `cert`/`key` do not exist yet, the proxy will generate the CA files at the configured paths:
-- `ca.crt` — Root CA certificate. You must import this into Firefox/your browser and trust it to identify websites.
-- `ca.key` — Private key for the CA.
+On the first run the proxy generates the CA at the configured paths.
+Import `ca.crt` into your browser and trust it to identify websites —
+without that the browser will (correctly) refuse the forged
+certificates.
 
-### 3. Per-domain overrides (optional)
+### 3. Shape the fingerprint
+
+Start from `config.yaml`, then open the layer docs and change one thing
+at a time: drop a cipher, reorder an extension, kill ECH, reshape the
+SETTINGS frame. Every name is validated when the connection is built —
+a typo fails loudly instead of silently skewing the hash. Verify
+through a checker *through the proxy* (e.g. `tls.peet.ws`), not against
+the proxy's local port: the browser-facing handshake is generic, the
+fingerprint you configure is what the upstream sees.
+
+### 4. Per-domain profiles (optional)
 
 ```bash
 cargo run --release -- -c profile.yaml -d domain.yaml
 ```
 
-`domain.yaml` maps domain patterns to partial overlays — only the fields that differ from the base profile:
-
 ```yaml
 "browserleaks.com":
-  config:
-    upstream_proxy: null
   tls:
     enable_ech: false
 
-"*.google.com":
-  tls:
-    enable_ech: true
-
 "tls.peet.ws":
   tcp:
-    mark: "0x11"
     ttl: 100
     window_size: 64130
-    mss: 1400
-    window_scale: 7
-    dont_fragment: true
-    timestamp: false
-    tcp_options_order:
-      - mss
-      - sack_perm
-      - wscale
-      - nop
-
-"mail.google.*":
   tls:
-    curves: 
-    - X25519
-    - P-256
-
+    curves:
+      - X25519
+      - P-256
 ```
 
-Match order per connection (by SNI, case-insensitive): exact → `*.root` → `*.label.*` → `label.*` → base profile. A missing key (or `null` anywhere except `upstream_proxy`) means "inherit from base", while `"upstream_proxy": null` explicitly forces a direct connection for that domain. TCP fields (including `mark`) inherit the base profile the same way — `"mark": null` unsets the mark for that domain. Note: if the base profile sets `upstream_proxy`, no `SO_MARK` is applied at all and the TCP layer is bypassed (see `TCP.md`).
+Match order per connection (by SNI, case-insensitive): exact →
+`*.root` → `*.label.*` → `label.*` → base profile. Missing keys inherit
+from the base; `null` resets a list. See `domain.yaml` and the
+per-domain sections of the layer docs.
 
-## Architecture Highlights
+## Requirements
 
-* `src/main.rs`: CLI entrypoint using `clap` for parsing `-c` / `--config <path>`. The YAML configuration contains the proxy port, upstream proxy, CA paths, TLS fingerprint profiles, and HTTP/2 fingerprint profiles.
+- Rust (edition 2021)
+- Linux — required for the NFQUEUE L4 features
+- Root or `cap_net_admin,cap_net_raw=+eip` file capabilities on the
+  binary (for `SO_MARK`, NFQUEUE bind and automatic iptables — apply
+  with `sudo setcap 'cap_net_admin,cap_net_raw=+eip' <binary>` and
+  re-apply after every rebuild, `cargo build` drops file caps; without
+  caps set `auto_iptables: false` and apply
+  the mangle rules by hand, see [TCP](docs/eng/TCP.md))
+- Firefox with [Multi-Account Containers](https://addons.mozilla.org/firefox/addon/multi-account-containers/) —
+  recommended when you serve different fingerprints per domain
 
-### Configuration
+## Logging
 
-* `src/config.rs`: YAML configuration model and parsers for all fingerprinting layers. Handles TLS settings, ECH/DoH options, HTTP/2 SETTINGS, stream priorities, header ordering, HTTP header overrides, pseudo-header ordering, and other profile-specific options.
+`tracing` with per-module filtering via `RUST_LOG`:
 
-* `src/domain.rs`: Per-domain profile overlays (`-d` / `--domain`). Partial overrides are deep-merged over the base profile once at startup; per-connection lookup is a cheap `Arc` clone with no re-allocation.
+```bash
+RUST_LOG='H2=error' cargo run --release -- -c profile.yaml
+RUST_LOG='TCP=debug,H2=error,TLS=warn' cargo run --release -- -c profile.yaml
+```
 
-### Proxy Layer
+Tags are the module names: `TCP`, `HTTP`, `H1`, `H2`, `TLS`, `CA`,
+`ECH`, `CFG`, `IPT`, `NFQUEUE`, `Runtime`. Lines carry a timestamp by
+default.
 
-* `src/proxy/tcp.rs`: TCP connection handling, initial HTTP `CONNECT` parsing, upstream TCP connection establishment (marked sockets via `SO_MARK` when the profile sets `mark`), SNI extraction, per-domain profile routing (SNI match with fallback to the base profile), upstream TLS negotiation, and bridging the resulting TLS connection to the client.
+## Under the hood
 
-* `src/proxy/http.rs`: Minimal HTTP/1.x request/response parsing using `httparse`, including `CONNECT` method validation and extraction of the target `host:port`.
-
-### TLS Fingerprinting
-
-* `src/tls_fingerprint/cert.rs`: On-the-fly certificate generation using `rcgen` and `btls::x509`, signed by the local CA and cached in a `moka` cache.
-
-* `src/tls_fingerprint/tls.rs`: `btls` / `tokio-btls` TLS acceptor and connector configuration, upstream TLS negotiation, client-side TLS handshake handling, and ALPN negotiation.
-
-* `src/tls_fingerprint/helpers.rs`: Individual TLS fingerprint configuration helpers for cipher suites, curves, signature algorithms, ALPN, extension order/permutation, record size limit, certificate compression, GREASE, OCSP stapling, SCT, session tickets, and ALPS.
-
-* `src/tls_fingerprint/compression.rs`: Certificate compression implementations for Brotli, zlib, and zstd.
-
-* `src/tls_fingerprint/ech.rs`: Live ECH config resolution over DoH (HTTPS/SVCB record lookup, reusing the configured TLS/HTTP2 fingerprint for the DoH request itself), with GREASE fallback when no config is published for a host.
-
-### HTTP/2 Fingerprinting
-
-* `src/h2_fingerprint/h2.rs`: HTTP/2 connection entrypoint and connection-level request handling. Coordinates the client-side HTTP/2 connection with the configured upstream HTTP/2 connection.
-
-* `src/h2_fingerprint/request.rs`: Incoming HTTP/2 request processing, request construction, pseudo-header ordering, HTTP header manipulation, upstream stream creation, and request/response forwarding coordination.
-
-* `src/h2_fingerprint/request_body.rs`: Streaming HTTP/2 request body forwarding, flow-control handling, `END_STREAM` placement, and request trailers.
-
-* `src/h2_fingerprint/response.rs`: HTTP/2 response forwarding, response body streaming, flow-control handling, `END_STREAM` handling, and response trailers.
-
-* `src/h2_fingerprint/upstream.rs`: Creation and configuration of the upstream HTTP/2 client connection according to the active fingerprint profile.
-
-### HTTP/1.1 Fingerprinting
-
-* `src/h1_fingerprint/h1.rs`: HTTP/1.1 upstream request handling (used when ALPN doesn't negotiate `h2`), including configurable header order and content, built on `hyper`.
-
-### TCP Fingerprinting
-
-* `src/tcp_fingerprint/syn.rs`: NFQUEUE consumer for SYN packets — window/TTL/DF rewrite, TCP option rebuild from `tcp_options_order`, checksum recalculation, fwmark cleared on verdict.
-* `src/tcp_fingerprint/tcp.rs`: NFQUEUE consumer for the established flow — TTL/DF only (IPv6 hop limit), everything accepted by default.
-* `src/tcp_fingerprint/iptables.rs`: automatic mangle rule management — top-insert above third-party rules, dedup, shutdown cleanup.
-
-### Module Structure
-
-The project is divided into independent layers:
-
-```text
+```
 src/
-├── config.rs
-├── domain.rs
-├── main.rs
-├── logging.rs
-│
-├── proxy/
+├── config.rs / domain.rs      # YAML profile model, parsers, per-domain overlays
+├── main.rs / logging.rs
+├── proxy/                     # CONNECT parsing, SNI routing, upstream-first handshake
 │   ├── mod.rs
 │   ├── tcp.rs
 │   └── http.rs
-│
-├── tcp_fingerprint/
+├── tls_fingerprint/           # BoringSSL via btls/tokio-btls: connector builder,
 │   ├── mod.rs
-│   ├── syn.rs
-│   ├── tcp.rs
-│   └── iptables.rs
-│
-├── tls_fingerprint/
+│   ├── tls.rs                 # per-connection key shares + ALPS, forged-cert acceptor
+│   ├── helpers.rs             # one helper per ClientHello knob, each validated
+│   ├── ech.rs                 # live ECH over DoH through the same fingerprint stack
+│   ├── cert.rs                # on-the-fly certs (rcgen), cached in moka
+│   └── compression.rs         # brotli / zlib / zstd decompressors
+├── h2_fingerprint/           # profiled upstream h2: SETTINGS, priorities, headers
 │   ├── mod.rs
-│   ├── cert.rs
-│   ├── compression.rs
-│   ├── ech.rs
-│   ├── helpers.rs
-│   └── tls.rs
-│
-├── h2_fingerprint/
+│   ├── h2.rs / upstream.rs
+│   └── request.rs / request_body.rs / response.rs
+├── h1_fingerprint/           # header order/content for non-h2 upstreams
 │   ├── mod.rs
-│   ├── h2.rs
-│   ├── request.rs
-│   ├── request_body.rs
-│   ├── response.rs
-│   └── upstream.rs
-│
-└── h1_fingerprint/
+│   └── h1.rs
+└── tcp_fingerprint/          # NFQUEUE: syn.rs (SYN rebuild), tcp.rs (TTL/DF),
     ├── mod.rs
-    └── h1.rs
+    └── syn.rs / tcp.rs / iptables.rs   iptables.rs (auto mangle rules)
 ```
 
-The `proxy` layer handles raw TCP and HTTP `CONNECT` traffic, the `tcp_fingerprint` layer rewrites outgoing packets in NFQUEUE before they hit the wire, the `tls_fingerprint` layer handles TLS interception, TLS fingerprinting, and ECH resolution, the `h2_fingerprint` layer handles HTTP/2 fingerprinting and stream-level traffic, and the `h1_fingerprint` layer handles HTTP/1.1 header fingerprinting for upstream connections that don't negotiate `h2`. This separation keeps transport, L4, TLS, and per-protocol fingerprinting logic independent while allowing the layers to work together during a single proxied connection.
+Transport, L4, TLS and per-protocol fingerprinting stay in their own
+layers but meet on every connection: one profile in, your bytes on the
+wire out.
 
 ## License
 

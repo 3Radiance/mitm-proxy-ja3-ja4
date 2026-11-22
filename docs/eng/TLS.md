@@ -29,10 +29,12 @@ replaying the upstream's choice (defaulting to `http/1.1`).
 
 The upstream `SslConnector` is assembled in
 `create_ssl_acceptor_upstream` (`src/tls_fingerprint/tls.rs`) in this
-order: cipher suites → ALPN → curves → signature algorithms → record
-size limit → certificate compression → GREASE → extension
-permutation/order → OCSP → SCT → session ticket → delegated credentials
-→ extension order → ALPS → ECH. Verification uses the Chromium root
+order: cipher suites → TLS version bounds → ALPN → curves → signature
+algorithms → record size limit → certificate compression → GREASE → AES
+hardware override → extension permutation → OCSP → SCT → session ticket
+→ delegated credentials → extension order → trust anchors. ALPS and key
+shares are attached per connection, after the connector is built.
+Verification uses the Chromium root
 store. Handshake timeout is 5 seconds.
 
 ## Example Configuration (`tls` block)
@@ -50,6 +52,7 @@ tls:
     - X25519
     - P-256
     - P-384
+  key_shares: null
   signature_algorithms:
     - ecdsa_secp256r1_sha256
     - rsa_pss_rsae_sha256
@@ -61,10 +64,15 @@ tls:
   status_request: false
   signed_certificate_timestamp: false
   alps: false
+  alps_use_new_codepoint: true
   session_ticket: false
   grease_enabled: false
   enable_ech: true
   enable_ech_grease: false
+  aes_hw_override: null
+  min_tls_version: null
+  max_tls_version: null
+  trust_anchors: null
   delegated_credentials: null
   record_size_limit: null
   doh:
@@ -82,9 +90,10 @@ they are mixed in the config. Real browsers build their ClientHello the
 same way, so this is not a limitation to work around.
 
 Naming differs per version: TLS 1.3 suites use IANA-style
-`TLS_<AEAD>_<HASH>` names, TLS 1.2 suites must use OpenSSL-style short
-names (`ECDHE-ECDSA-AES128-GCM-SHA256`) — the `TLS_ECDHE_..._WITH_...`
-long form is **not** accepted for TLS 1.2.
+`TLS_<AEAD>_<HASH>` names. For TLS 1.2 the short OpenSSL-style names
+(`ECDHE-ECDSA-AES128-GCM-SHA256`) are conventional, but the full IANA
+`TLS_..._WITH_...` spellings are recognized too — BoringSSL accepts
+both.
 
 TLS 1.3:
 ```
@@ -134,8 +143,71 @@ P-521
 X25519
 X25519Kyber768Draft00
 X25519MLKEM768
+P256Kyber768Draft00
 MLKEM1024
+ffdhe2048
+ffdhe3072
 ```
+
+List order is the `supported_groups` order in the ClientHello. The
+first groups (more precisely, the groups with configured key shares,
+see below) are sent with a ready key share, the rest are advertised as
+supported only.
+
+### `key_shares` — groups with a ready key share
+
+Which groups the `key_share` extension carries an actual key exchange
+for. Names are a subset of `curves`:
+
+```
+X25519
+X25519MLKEM768
+X25519Kyber768Draft00
+P256Kyber768Draft00
+P-256
+P-384
+P-521
+MLKEM1024
+ffdhe2048
+ffdhe3072
+```
+
+`null` (or missing) leaves the choice to BoringSSL — typically X25519
+plus the first PQ group from `curves`, which is exactly what
+Chrome/Opera/Safari do. Only Firefox-style profiles set this
+explicitly (`[X25519, P-256]` on older builds,
+`[X25519MLKEM768, X25519, P-256]` on newer ones). An unknown name fails
+the connection instead of degrading silently. Technicality: BoringSSL
+only accepts key shares per connection, so the value is validated when
+the profile loads and applied at handshake time, next to ALPS.
+
+### `min_tls_version` / `max_tls_version` — version bounds
+
+Constrain the range offered in `supported_versions`. Case-insensitive,
+each one optional and independent:
+
+```
+"tls1.0"  (or "tls1")
+"tls1.1"
+"tls1.2"
+"tls1.3"
+```
+
+`null` = no bound on that side (BoringSSL default). Typical browser
+values are `tls1.2` / `tls1.3`.
+
+### `trust_anchors` — trusted root IDs
+
+Announces which Chromium root certificates the client is willing to
+trust the server against (the `trust_anchor_ids` extension,
+draft-ietf-tls-trust-anchor-ids). Two values:
+
+- `"sorted"` — Chromium root IDs in sorted order;
+- `"shuffled"` — the same IDs in random order, re-shuffled on every
+  connection.
+
+`null` = extension absent. Only used by Chrome 152+ style profiles
+(`shuffled` for 152, `sorted` for 154).
 
 ### `signature_algorithms` — in order
 
@@ -155,6 +227,11 @@ rsa_pss_rsae_sha384
 rsa_pss_rsae_sha512
 ed25519
 ```
+
+Every name in `cipher_suites`, `curves`, `signature_algorithms` and
+`delegated_credentials` is validated individually before the connector
+is built — a typo fails the connection loudly instead of silently
+skewing the fingerprint.
 
 ### `extensions_order` — exact extension positions
 
@@ -204,7 +281,8 @@ record_size_limit
 
 `renegotiation_info` (RFC 5746) is not toggleable and needs no toggle —
 BoringSSL always sends it like every modern browser; it only needs a
-position in this list.
+position in this list. An unknown name fails the connection with
+`unknown extension: <name>`.
 
 ### `cert_compression` — with real decompressors
 
@@ -242,6 +320,16 @@ Unknown names are a hard error, not a silent skip.
   used for the real HTTP/2 SETTINGS frame (see `HTTP2.md`) — browsers use
   that exact encoding, so no separate config exists. Empty `settings`
   means an empty ALPS payload.
+- **`alps_use_new_codepoint`** — which ALPS extension codepoint to use:
+  `true` = the new one (`17513`, standard in modern browsers), `false` =
+  the old experimental one. Only meaningful together with `alps: true`.
+  Needed to imitate Chrome 132+; keep it `true` for current browser
+  profiles.
+- **`aes_hw_override`** — overrides BoringSSL's AES hardware-acceleration
+  decision. `true` = always treat AES as hardware-accelerated (what
+  browser profiles do), `false` = always software, `null` = let the
+  library decide from the CPU. Affects the AES-vs-CHACHA20 preference on
+  machines without acceleration, i.e. the actual handshake bytes.
 
 ### `delegated_credentials` — opt-in extension
 
@@ -342,9 +430,9 @@ hosts that break under a particular extension:
 
 ## Gotchas
 
-- TLS 1.2 suites in `TLS_..._WITH_...` long form are rejected — use the
-  short OpenSSL names. TLS 1.3 suites use the `TLS_...` IANA names.
-  Mixing the conventions up is the most common config error.
+- TLS 1.2 suites accept both the short OpenSSL names and the full IANA
+  `TLS_..._WITH_...` spellings. Mixing the conventions up used to be
+  the most common config error; both are recognized now.
 - `extensions_order` must list **every** active extension, or positions
   are undefined. When in doubt, capture a real browser Hello
   (e.g. via `tls.peet.ws` or Wireshark) and mirror it.

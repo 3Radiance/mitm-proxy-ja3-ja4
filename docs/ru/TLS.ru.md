@@ -28,11 +28,13 @@ Upstream-first важен: ALPN, выбранный настоящим серв�
 повторяющим выбор апстрима (по умолчанию `http/1.1`).
 
 Апстрим `SslConnector` собирается в `create_ssl_acceptor_upstream`
-(`src/tls_fingerprint/tls.rs`) в таком порядке: наборы шифров → ALPN →
-кривые → алгоритмы подписи → record size limit → компрессия сертификата
-→ GREASE → перестановка/порядок расширений → OCSP → SCT → session
-ticket → delegated credentials → порядок расширений → ALPS → ECH.
-Проверка серта — по Chromium root store. Таймаут хендшейка — 5 секунд.
+(`src/tls_fingerprint/tls.rs`) в таком порядке: наборы шифров → границы
+версий TLS → ALPN → кривые → алгоритмы подписи → record size limit →
+компрессия сертификата → GREASE → аппаратный AES → перестановка/порядок
+расширений → OCSP → SCT → session
+ticket → delegated credentials → порядок расширений → trust anchors.
+ALPS и key shares подставляются на каждое соединение, после сборки
+коннектора. Проверка серта — по Chromium root store. Таймаут хендшейка — 5 секунд.
 
 ## Пример Конфигурации (блок `tls`)
 
@@ -49,6 +51,7 @@ tls:
     - X25519
     - P-256
     - P-384
+  key_shares: null
   signature_algorithms:
     - ecdsa_secp256r1_sha256
     - rsa_pss_rsae_sha256
@@ -60,10 +63,15 @@ tls:
   status_request: false
   signed_certificate_timestamp: false
   alps: false
+  alps_use_new_codepoint: true
   session_ticket: false
   grease_enabled: false
   enable_ech: true
   enable_ech_grease: false
+  aes_hw_override: null
+  min_tls_version: null
+  max_tls_version: null
+  trust_anchors: null
   delegated_credentials: null
   record_size_limit: null
   doh:
@@ -81,9 +89,9 @@ BoringSSL хранит наборы TLS 1.3 и TLS 1.2 двумя раздель
 ограничение, которое надо обходить.
 
 Имена разные для версий: наборы TLS 1.3 — IANA-имена вида
-`TLS_<AEAD>_<HASH>`, наборы TLS 1.2 — короткие имена OpenSSL-стиля
-(`ECDHE-ECDSA-AES128-GCM-SHA256`); длинная форма `TLS_ECDHE_..._WITH_...`
-для TLS 1.2 **не принимается**.
+`TLS_<AEAD>_<HASH>`. Для TLS 1.2 привычны короткие имена OpenSSL-стиля
+(`ECDHE-ECDSA-AES128-GCM-SHA256`), но полные IANA-написания вида
+`TLS_..._WITH_...` тоже распознаются — BoringSSL принимает оба.
 
 TLS 1.3:
 ```
@@ -133,8 +141,70 @@ P-521
 X25519
 X25519Kyber768Draft00
 X25519MLKEM768
+P256Kyber768Draft00
 MLKEM1024
+ffdhe2048
+ffdhe3072
 ```
+
+Порядок списка — порядок `supported_groups` в ClientHello. Первые
+группы (точнее — группы с настроенными key shares, см. ниже) уходят с
+готовой шарой ключа, остальные — только как поддерживаемые.
+
+### `key_shares` — группы с готовой шарой ключа
+
+Для каких групп расширение `key_share` несёт настоящий ключевой обмен.
+Имена — подмножество `curves`:
+
+```
+X25519
+X25519MLKEM768
+X25519Kyber768Draft00
+P256Kyber768Draft00
+P-256
+P-384
+P-521
+MLKEM1024
+ffdhe2048
+ffdhe3072
+```
+
+`null` (или отсутствие ключа) отдаёт выбор BoringSSL — обычно X25519
+плюс первая PQ-группа из `curves`, ровно так поступают
+Chrome/Opera/Safari. Явно задаёт список только Firefox-стиль
+(`[X25519, P-256]` на старых сборках, `[X25519MLKEM768, X25519, P-256]`
+на новых). Неизвестное имя роняет соединение, а не деградирует тихо.
+Нюанс: BoringSSL принимает key shares только на соединение, поэтому
+значение проверяется при загрузке профиля, а применяется в момент
+хендшейка, рядом с ALPS.
+
+### `min_tls_version` / `max_tls_version` — границы версий
+
+Ограничивают предлагаемый диапазон в `supported_versions`.
+Регистронезависимо, каждое поле опционально и независимо:
+
+```
+"tls1.0"  (или "tls1")
+"tls1.1"
+"tls1.2"
+"tls1.3"
+```
+
+`null` = без границы с этой стороны (дефолт BoringSSL). Типичные
+браузерные значения — `tls1.2` / `tls1.3`.
+
+### `trust_anchors` — ID доверенных корней
+
+Объявляет, каким корневым сертам из Chromium-стора клиент готов
+доверять сервер (расширение `trust_anchor_ids`,
+draft-ietf-tls-trust-anchor-ids). Два значения:
+
+- `"sorted"` — ID корней Chromium в отсортированном порядке;
+- `"shuffled"` — те же ID в случайном порядке, перемешиваются на
+  каждом соединении.
+
+`null` = расширения нет. Нужно только профилям в духе Chrome 152+
+(`shuffled` для 152, `sorted` для 154).
 
 ### `signature_algorithms` — по порядку
 
@@ -154,6 +224,10 @@ rsa_pss_rsae_sha384
 rsa_pss_rsae_sha512
 ed25519
 ```
+
+Каждое имя в `cipher_suites`, `curves`, `signature_algorithms` и
+`delegated_credentials` проверяется поодиночке до сборки коннектора —
+опечатка громко роняет соединение, а не тихо кривит отпечаток.
 
 ### `extensions_order` — точные позиции расширений
 
@@ -204,7 +278,8 @@ record_size_limit
 
 `renegotiation_info` (RFC 5746) не тогглится и тоггла не требует —
 BoringSSL шлёт его всегда, как любой современный браузер; ему нужна
-только позиция в этом списке.
+только позиция в этом списке. Неизвестное имя роняет соединение с
+`unknown extension: <name>`.
 
 ### `cert_compression` — с рабочими декомпрессорами
 
@@ -244,6 +319,16 @@ zstd
   что настоящий HTTP/2 SETTINGS-фрейм (см. `HTTP2.ru.md`), — браузеры
   используют ровно ту же кодировку, отдельной настройки нет. Пустой
   `settings` — пустой ALPS-пейлоад.
+- **`alps_use_new_codepoint`** — какой кодпоинт ALPS-расширения слать:
+  `true` = новый (`17513`, стандарт современных браузеров), `false` =
+  старый экспериментальный. Имеет смысл только вместе с `alps: true`.
+  Нужен для имитации Chrome 132+; для актуальных браузерных профилей
+  держи `true`.
+- **`aes_hw_override`** — переопределяет решение BoringSSL про аппаратное
+  ускорение AES. `true` = всегда считать AES аппаратным (так делают
+  браузерные профили), `false` = всегда программный, `null` = решает
+  сама библиотека по CPU. Влияет на предпочтение AES против CHACHA20 на
+  машинах без ускорения, т.е. на реальные байты хендшейка.
 
 **### `delegated_credentials` — расширение, подключаемое по желанию**
 
@@ -341,9 +426,9 @@ ecdsa_sha1
 
 ## Грабли
 
-- Наборы TLS 1.2 в длинной форме `TLS_..._WITH_...` отвергаются — только
-  короткие имена OpenSSL. Наборы TLS 1.3 — имена `TLS_...` IANA.
-  Перепутать конвенции — самая частая ошибка конфига.
+- Наборы TLS 1.2 принимают и короткие имена OpenSSL, и полные IANA
+  `TLS_..._WITH_...`. Путать конвенции раньше было самой частой
+  ошибкой конфига; сейчас распознаются обе.
 - В `extensions_order` должно быть **каждое** активное расширение, иначе
   позиции не определены. Если сомневаешься — сними настоящий Hello
   браузера (напр. через `tls.peet.ws` или Wireshark) и отзеркаль.

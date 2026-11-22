@@ -58,8 +58,15 @@ base.mark.is_some() || !tcp_domains.is_empty()`, `src/main.rs`). Так что
 ## Требования
 
 - Linux с `iptables` / `ip6tables` (таблица mangle, таргет NFQUEUE).
-- Root или минимум `CAP_NET_ADMIN` (`SO_MARK`, бинд NFQUEUE, iptables).
-  `CAP_NET_RAW` тоже пригодится. См. [Диагностику](#диагностика).
+- Root или файловые капабилити `cap_net_admin,cap_net_raw=+eip` на
+  бинарнике (`SO_MARK`, бинд NFQUEUE, iptables):
+
+  ```bash
+  sudo setcap 'cap_net_admin,cap_net_raw=+eip' /path/to/mitm-proxy-ja3-ja4
+  ```
+
+  Перенакатывай после каждой сборки — `cargo build` даёт новый бинарник,
+  а файловые капы его не переживают. См. [Диагностику](#диагностика).
 - Два **свободных** номера очередей. Не занимай очередь чужого инструмента
   (напр. zapret/nfqws обычно сидит на `300`) — на один номер может
   забиндиться только один процесс, второй бинд упадёт.

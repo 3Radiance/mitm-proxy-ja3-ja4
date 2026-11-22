@@ -57,8 +57,15 @@ marked domains are still rewritten.
 ## Requirements
 
 - Linux with `iptables` / `ip6tables` (mangle table, NFQUEUE target).
-- Root, or at least `CAP_NET_ADMIN` (`SO_MARK`, NFQUEUE bind, iptables).
-  `CAP_NET_RAW` is also useful. See [Troubleshooting](#troubleshooting).
+- Root, or file capabilities `cap_net_admin,cap_net_raw=+eip` on the
+  binary (`SO_MARK`, NFQUEUE bind, iptables):
+
+  ```bash
+  sudo setcap 'cap_net_admin,cap_net_raw=+eip' /path/to/mitm-proxy-ja3-ja4
+  ```
+
+  Re-apply after every rebuild — `cargo build` produces a new binary
+  and file caps don't survive it. See [Troubleshooting](#troubleshooting).
 - Two **free** queue numbers. Do not reuse a queue owned by another tool
   (e.g. zapret/nfqws usually sits on `300`) — only one process can bind a
   queue number, the second bind fails.

@@ -1,25 +1,15 @@
-mod config;
-mod domain;
-mod h1_fingerprint;
-mod h2_fingerprint;
-mod logging;
-mod proxy;
-#[cfg(test)]
-mod tests;
-#[cfg(target_os = "linux")]
-mod tcp_fingerprint;
-mod tls_fingerprint;
-
 use anyhow::Result;
 use clap::Parser;
-use std::path::PathBuf;
-
-use crate::config::*;
-use crate::domain::DomainConfig;
-use crate::tls_fingerprint::cert::*;
-use crate::tls_fingerprint::ech::EchCache;
+use mitm_proxy_ja3_ja4::config::*;
+use mitm_proxy_ja3_ja4::domain::DomainConfig;
+use mitm_proxy_ja3_ja4::logging;
+use mitm_proxy_ja3_ja4::proxy;
+use mitm_proxy_ja3_ja4::tls_fingerprint::cert::*;
+use mitm_proxy_ja3_ja4::tls_fingerprint::ech::EchCache;
+use mitm_proxy_ja3_ja4::{log_tag, Data, ProxyConfig};
 use moka::future::Cache;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Mutex;
@@ -30,36 +20,6 @@ struct Args {
     config: Option<PathBuf>,
     #[arg(short, long)]
     domain: Option<PathBuf>,
-}
-
-pub struct ProxyConfig {
-    pub port: u16,
-    pub router: Arc<crate::proxy::tcp::Router>,
-}
-
-#[derive(Clone)]
-pub struct Data {
-    pub ca: Arc<MitmCa>,
-    pub tcp: Arc<TcpConfig>,
-    pub tls: Arc<TlsConfig>,
-    pub http2: Arc<Http2Config>,
-    pub http1: Arc<Http1Config>,
-    pub upstream: Arc<Option<String>>,
-    pub cache: Arc<EchCache>,
-}
-
-impl Data {
-    pub fn from_profile(profile: &ProfileConfig, ca: &Arc<MitmCa>, cache: &Arc<EchCache>) -> Self {
-        Self {
-            ca: Arc::clone(ca),
-            tcp: Arc::new(profile.tcp.clone()),
-            tls: Arc::new(profile.tls.clone()),
-            http2: Arc::new(profile.http2.clone()),
-            http1: Arc::new(profile.http1.clone()),
-            upstream: Arc::new(profile.config.upstream_proxy.clone()),
-            cache: Arc::clone(cache),
-        }
-    }
 }
 
 #[tokio::main]
@@ -112,7 +72,7 @@ async fn main() -> Result<()> {
             let merged = overlay.merge_into(config);
             domains.insert(pattern.clone(), Data::from_profile(&merged, &ca, &cache));
         }
-        crate::log_tag!(info, "CFG", "Loaded {} domain profiles", domains.len());
+        log_tag!(info, "CFG", "Loaded {} domain profiles", domains.len());
     }
 
     let mut tcp_domains: HashMap<u32, Arc<TcpConfig>> = HashMap::new();
@@ -121,14 +81,14 @@ async fn main() -> Result<()> {
             tcp_domains.insert(mark, Arc::clone(&data.tcp));
         }
     }
-    crate::log_tag!(
+    log_tag!(
         info,
         "CFG",
         "Loaded {} router domain marks",
         tcp_domains.len()
     );
 
-    let router = Arc::new(crate::proxy::tcp::Router {
+    let router = Arc::new(mitm_proxy_ja3_ja4::proxy::tcp::Router {
         default: default_data,
         domains: Arc::new(domains),
     });
@@ -138,7 +98,7 @@ async fn main() -> Result<()> {
 
     tokio::spawn(async move { gc(inflight).await });
 
-    crate::log_tag!(info, "CFG", "Loaded config: {}", path.display());
+    log_tag!(info, "CFG", "Loaded config: {}", path.display());
 
     let tcp_clone = Arc::clone(&tcp);
     let tcp_domains_clone = tcp_domains.clone();
@@ -157,19 +117,23 @@ async fn main() -> Result<()> {
             if config.tcp.qnum_syn == config.tcp.qnum_tcp {
                 return Err(anyhow::anyhow!("qnum_syn and qnum_tcp must be different"));
             }
-            tokio::spawn(
-                async move { tcp_fingerprint::syn::start_qnum_syn(tcp, tcp_domains).await },
-            );
-
             tokio::spawn(async move {
-                tcp_fingerprint::tcp::start_qnum_tcp(tcp_clone, tcp_domains_clone).await
+                mitm_proxy_ja3_ja4::tcp_fingerprint::syn::start_qnum_syn(tcp, tcp_domains).await
             });
 
-            if let Err(e) = tcp_fingerprint::iptables::apply_auto_iptables(
+            tokio::spawn(async move {
+                mitm_proxy_ja3_ja4::tcp_fingerprint::tcp::start_qnum_tcp(
+                    tcp_clone,
+                    tcp_domains_clone,
+                )
+                .await
+            });
+
+            if let Err(e) = mitm_proxy_ja3_ja4::tcp_fingerprint::iptables::apply_auto_iptables(
                 tcp_clone_iptables,
                 tcp_domains_clone_iptables,
             ) {
-                crate::log_tag!(warn, "IPT", "auto iptables failed: {:#}", e);
+                log_tag!(warn, "IPT", "auto iptables failed: {:#}", e);
             }
         }
     }
@@ -188,12 +152,12 @@ async fn main() -> Result<()> {
     tokio::select! {
         res = proxy::tcp::connection(data) => {
             if let Err(e) = res {
-                crate::log_tag!(error, "TCP", "listener exited: {:#}", e);
+                log_tag!(error, "TCP", "listener exited: {:#}", e);
                 exit_code = 1;
             }
         }
         _ = tokio::signal::ctrl_c() => {
-            crate::log_tag!(info, "Runtime", "Ctrl+C received, shutting down...");
+            log_tag!(info, "Runtime", "Ctrl+C received, shutting down...");
             exit_code = 1;
         }
     }
@@ -201,12 +165,13 @@ async fn main() -> Result<()> {
     if nfqueue_on {
         #[cfg(target_os = "linux")]
         {
-            if let Err(e) =
-                tcp_fingerprint::iptables::remove_auto_iptables(tcp_shutdown, tcp_domains_shutdown)
-            {
-                crate::log_tag!(warn, "IPT", "iptables cleanup failed: {:#}", e);
+            if let Err(e) = mitm_proxy_ja3_ja4::tcp_fingerprint::iptables::remove_auto_iptables(
+                tcp_shutdown,
+                tcp_domains_shutdown,
+            ) {
+                log_tag!(warn, "IPT", "iptables cleanup failed: {:#}", e);
             } else {
-                crate::log_tag!(info, "IPT", "iptables rules removed");
+                log_tag!(info, "IPT", "iptables rules removed");
             }
         }
         #[cfg(not(target_os = "linux"))]

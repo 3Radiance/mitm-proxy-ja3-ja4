@@ -1,0 +1,868 @@
+[
+ {
+  "family": "chrome",
+  "test": "test_chrome100",
+  "emulation": "Chrome100",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "4f04edce68a7ecbe689edce7bf5f23f3"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome101",
+  "emulation": "Chrome101",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "4f04edce68a7ecbe689edce7bf5f23f3"
+ },
+ {
+  "family": "chrome",
+  "test": "test_edge101",
+  "emulation": "Edge101",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "4f04edce68a7ecbe689edce7bf5f23f3"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome104",
+  "emulation": "Chrome104",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "4f04edce68a7ecbe689edce7bf5f23f3"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome105",
+  "emulation": "Chrome105",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "4f04edce68a7ecbe689edce7bf5f23f3"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome106",
+  "emulation": "Chrome106",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "a345a694846ad9f6c97bcc3c75adbe26"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome107",
+  "emulation": "Chrome107",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "a345a694846ad9f6c97bcc3c75adbe26"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome108",
+  "emulation": "Chrome108",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "a345a694846ad9f6c97bcc3c75adbe26"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome109",
+  "emulation": "Chrome109",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "a345a694846ad9f6c97bcc3c75adbe26"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome110",
+  "emulation": "Chrome110",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "4f04edce68a7ecbe689edce7bf5f23f3"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome114",
+  "emulation": "Chrome114",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_e5627efa2ab1"
+  ],
+  "akamai_hash": "a345a694846ad9f6c97bcc3c75adbe26"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome116",
+  "emulation": "Chrome116",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "a345a694846ad9f6c97bcc3c75adbe26"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome117",
+  "emulation": "Chrome117",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome118",
+  "emulation": "Chrome118",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome119",
+  "emulation": "Chrome119",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome120",
+  "emulation": "Chrome120",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_edge122",
+  "emulation": "Edge122",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome123",
+  "emulation": "Chrome123",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862",
+   "t13d1517h2_8daaf6152771_b1ff8ab2d16f"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome124",
+  "emulation": "Chrome124",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome126",
+  "emulation": "Chrome126",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome127",
+  "emulation": "Chrome127",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_edge127",
+  "emulation": "Edge127",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome128",
+  "emulation": "Chrome128",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome129",
+  "emulation": "Chrome129",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome130",
+  "emulation": "Chrome130",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome131",
+  "emulation": "Chrome131",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_edge131",
+  "emulation": "Edge131",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome132",
+  "emulation": "Chrome132",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_d8a2da3f94cd"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome133",
+  "emulation": "Chrome133",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_d8a2da3f94cd"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome134",
+  "emulation": "Chrome134",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_d8a2da3f94cd"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_edge134",
+  "emulation": "Edge134",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome135",
+  "emulation": "Chrome135",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_d8a2da3f94cd"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome136",
+  "emulation": "Chrome136",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_d8a2da3f94cd"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome137",
+  "emulation": "Chrome137",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_d8a2da3f94cd"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome151",
+  "emulation": "Chrome151",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_806a8c22fdea"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome152",
+  "emulation": "Chrome152",
+  "ja4": [
+   "t13d1517h2_8daaf6152771_cb7bf5808d99",
+   "t13d1518h2_8daaf6152771_e2d80978ab2e"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome153",
+  "emulation": "Chrome153",
+  "ja4": [
+   "t13d1517h2_8daaf6152771_cb7bf5808d99",
+   "t13d1518h2_8daaf6152771_e2d80978ab2e"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "chrome",
+  "test": "test_chrome154",
+  "emulation": "Chrome154",
+  "ja4": [
+   "t13d1517h2_8daaf6152771_cb7bf5808d99",
+   "t13d1518h2_8daaf6152771_e2d80978ab2e"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_109",
+  "emulation": "Firefox109",
+  "ja4": [
+   "t13d1715h2_5b57614c22b0_3d5424432f57"
+  ],
+  "akamai_hash": "73d042072ceabaedacfd45e84dff1020"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_117",
+  "emulation": "Firefox117",
+  "ja4": [
+   "t13d1715h2_5b57614c22b0_3d5424432f57"
+  ],
+  "akamai_hash": "73d042072ceabaedacfd45e84dff1020"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_128",
+  "emulation": "Firefox128",
+  "ja4": [
+   "t13d1513h2_8daaf6152771_748f4c70de1c"
+  ],
+  "akamai_hash": "1d8a6f51fd7253d04674593073fc18b0"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_133",
+  "emulation": "Firefox133",
+  "ja4": [
+   "t13d1716h2_5b57614c22b0_eeeea6562960"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_135",
+  "emulation": "Firefox135",
+  "ja4": [
+   "t13d1717h2_5b57614c22b0_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_private_135",
+  "emulation": "FirefoxPrivate135",
+  "ja4": [
+   "t13d1715h2_5b57614c22b0_a54fffd0eb61"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_android_135",
+  "emulation": "FirefoxAndroid135",
+  "ja4": [
+   "t13d1716h2_5b57614c22b0_eeeea6562960"
+  ],
+  "akamai_hash": "41a06cadb1c6385e6d08c8d0dbbea818"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_136",
+  "emulation": "Firefox136",
+  "ja4": [
+   "t13d1717h2_5b57614c22b0_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_private_136",
+  "emulation": "FirefoxPrivate136",
+  "ja4": [
+   "t13d1715h2_5b57614c22b0_a54fffd0eb61"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_139",
+  "emulation": "Firefox139",
+  "ja4": [
+   "t13d1717h2_5b57614c22b0_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_142",
+  "emulation": "Firefox142",
+  "ja4": [
+   "t13d1717h2_5b57614c22b0_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_143",
+  "emulation": "Firefox143",
+  "ja4": [
+   "t13d1717h2_5b57614c22b0_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_150",
+  "emulation": "Firefox150",
+  "ja4": [
+   "t13d1617h2_86a278354501_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_151",
+  "emulation": "Firefox151",
+  "ja4": [
+   "t13d1617h2_86a278354501_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "firefox",
+  "test": "test_firefox_152",
+  "emulation": "Firefox152",
+  "ja4": [
+   "t13d1617h2_86a278354501_3cbfd9057e0d"
+  ],
+  "akamai_hash": "6ea73faa8fc5aac76bded7bd238f6433"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_15_3",
+  "emulation": "Safari15_3",
+  "ja4": [
+   "t13d2614h2_2802a3db6c62_14788d8d241b"
+  ],
+  "akamai_hash": "dda308d35f4e5db7b52a61720ca1b122"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_15_5",
+  "emulation": "Safari15_5",
+  "ja4": [
+   "t13d2614h2_2802a3db6c62_14788d8d241b"
+  ],
+  "akamai_hash": "dda308d35f4e5db7b52a61720ca1b122"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_15_6_1",
+  "emulation": "Safari15_6_1",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "dda308d35f4e5db7b52a61720ca1b122"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_16",
+  "emulation": "Safari16",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "dda308d35f4e5db7b52a61720ca1b122"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_16_5",
+  "emulation": "Safari16_5",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "dda308d35f4e5db7b52a61720ca1b122"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_ios_16_5",
+  "emulation": "SafariIos16_5",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "d5fcbdc393757341115a861bf8d23265"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_17",
+  "emulation": "Safari17_0",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "959a7e813b79b909a1a0b00a38e8bba3"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_17_2_1",
+  "emulation": "Safari17_2_1",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "959a7e813b79b909a1a0b00a38e8bba3"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_17_4_1",
+  "emulation": "Safari17_4_1",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "dda308d35f4e5db7b52a61720ca1b122"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_17_5",
+  "emulation": "Safari17_5",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "959a7e813b79b909a1a0b00a38e8bba3"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_ios_17_2",
+  "emulation": "SafariIos17_2",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "ad8424af1cc590e09f7b0c499bf7fcdb"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_ios_17_4_1",
+  "emulation": "SafariIos17_4_1",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "ad8424af1cc590e09f7b0c499bf7fcdb"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_18",
+  "emulation": "Safari18",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "d4a2dcbfde511b5040ed5a5190a8d78b"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_18_2",
+  "emulation": "Safari18_2",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_e42f34c56612"
+  ],
+  "akamai_hash": "d4a2dcbfde511b5040ed5a5190a8d78b"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_18_3",
+  "emulation": "Safari18_3",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_e42f34c56612"
+  ],
+  "akamai_hash": "d4a2dcbfde511b5040ed5a5190a8d78b"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_18_3_1",
+  "emulation": "Safari18_3_1",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_e42f34c56612"
+  ],
+  "akamai_hash": "d4a2dcbfde511b5040ed5a5190a8d78b"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_ios_18_1_1",
+  "emulation": "SafariIos18_1_1",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "d4a2dcbfde511b5040ed5a5190a8d78b"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_ipad_18",
+  "emulation": "SafariIPad18",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_14788d8d241b"
+  ],
+  "akamai_hash": "d4a2dcbfde511b5040ed5a5190a8d78b"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_18_5",
+  "emulation": "Safari18_5",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_e42f34c56612"
+  ],
+  "akamai_hash": "c52879e43202aeb92740be6e8c86ea96"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_26",
+  "emulation": "Safari26",
+  "ja4": [
+   "t13d2013h2_a09f3c656075_7f0f34a4126d"
+  ],
+  "akamai_hash": "c52879e43202aeb92740be6e8c86ea96"
+ },
+ {
+  "family": "safari",
+  "test": "test_safari_26_1",
+  "emulation": "Safari26_1",
+  "ja4": [
+   "t13d2014h2_a09f3c656075_e42f34c56612"
+  ],
+  "akamai_hash": "c52879e43202aeb92740be6e8c86ea96"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera116",
+  "emulation": "Opera116",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera117",
+  "emulation": "Opera117",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera118",
+  "emulation": "Opera118",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera119",
+  "emulation": "Opera119",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera120",
+  "emulation": "Opera120",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera121",
+  "emulation": "Opera121",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera122",
+  "emulation": "Opera122",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera123",
+  "emulation": "Opera123",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera124",
+  "emulation": "Opera124",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera125",
+  "emulation": "Opera125",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera126",
+  "emulation": "Opera126",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera127",
+  "emulation": "Opera127",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera128",
+  "emulation": "Opera128",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera129",
+  "emulation": "Opera129",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "opera",
+  "test": "test_opera130",
+  "emulation": "Opera130",
+  "ja4": [
+   "t13d1516h2_8daaf6152771_02713d6af862"
+  ],
+  "akamai_hash": "52d84b11737d980aef856699f885ca86"
+ },
+ {
+  "family": "okhttp",
+  "test": "test_okhttp3_13",
+  "emulation": "OkHttp3_13",
+  "ja4": [
+   "t13d1613h2_46e7e9700bed_eca864cca44a"
+  ],
+  "akamai_hash": "605a1154008045d7e3cb3c6fb062c0ce"
+ },
+ {
+  "family": "okhttp",
+  "test": "test_okhttp3_14",
+  "emulation": "OkHttp3_14",
+  "ja4": [
+   "t13d1613h2_46e7e9700bed_eca864cca44a"
+  ],
+  "akamai_hash": "605a1154008045d7e3cb3c6fb062c0ce"
+ },
+ {
+  "family": "okhttp",
+  "test": "test_okhttp4_9",
+  "emulation": "OkHttp4_9",
+  "ja4": [
+   "t13d1513h2_8daaf6152771_eca864cca44a"
+  ],
+  "akamai_hash": "605a1154008045d7e3cb3c6fb062c0ce"
+ },
+ {
+  "family": "okhttp",
+  "test": "test_okhttp4_10",
+  "emulation": "OkHttp4_10",
+  "ja4": [
+   "t13d1613h2_46e7e9700bed_eca864cca44a"
+  ],
+  "akamai_hash": "605a1154008045d7e3cb3c6fb062c0ce"
+ },
+ {
+  "family": "okhttp",
+  "test": "test_okhttp4_12",
+  "emulation": "OkHttp4_12",
+  "ja4": [
+   "t13d1613h2_46e7e9700bed_eca864cca44a"
+  ],
+  "akamai_hash": "605a1154008045d7e3cb3c6fb062c0ce"
+ },
+ {
+  "family": "okhttp",
+  "test": "test_okhttp5",
+  "emulation": "OkHttp5",
+  "ja4": [
+   "t13d1613h2_46e7e9700bed_eca864cca44a"
+  ],
+  "akamai_hash": "605a1154008045d7e3cb3c6fb062c0ce"
+ }
+]

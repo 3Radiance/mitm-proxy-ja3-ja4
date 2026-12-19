@@ -6,7 +6,9 @@
 ClientHello, который видит фингерпринт — порядок шифров, расширения и их
 порядок, кривые, алгоритмы подписи, ALPN, GREASE, компрессия, ECH —
 задаётся пользователем. Стек — BoringSSL через `btls` / `tokio-btls`
-(`src/tls_fingerprint/`).
+(`src/tls_fingerprint/`), из git-сборки `0x676e67/btls` (та же ревизия,
+что у cray, — в crates.io `btls` нет `set_tls13_ciphers` и поддержки
+GREASE sigalgs).
 
 ## Схема соединения
 
@@ -27,13 +29,14 @@ Upstream-first важен: ALPN, выбранный настоящим серв�
 (`rcgen`, подпись локальным CA, кэш в `moka`) и ALPN-колбэком,
 повторяющим выбор апстрима (по умолчанию `http/1.1`).
 
-Апстрим `SslConnector` собирается в `create_ssl_acceptor_upstream`
-(`src/tls_fingerprint/tls.rs`) в таком порядке: наборы шифров → границы
-версий TLS → ALPN → кривые → алгоритмы подписи → record size limit →
-компрессия сертификата → GREASE → аппаратный AES → перестановка/порядок
-расширений → OCSP → SCT → session
-ticket → delegated credentials → порядок расширений → trust anchors.
-ALPS и key shares подставляются на каждое соединение, после сборки
+Апстрим `SslConnector` собирается в `tls_builder`
+(`src/tls_fingerprint/builder.rs`, порт `layers/src/fingerprint/tls/builder.rs`
+из cray) в таком порядке: наборы шифров → границы версий TLS → ALPN →
+кривые → алгоритмы подписи → record size limit → компрессия сертификата →
+GREASE → GREASE sigalgs → аппаратный AES (no-op, см. ниже) →
+перестановка расширений → OCSP → SCT → session ticket → PSK-DHE-KE →
+delegated credentials → порядок расширений → trust anchors. ALPS,
+key shares и ECH GREASE подставляются на каждое соединение, после сборки
 коннектора. Проверка серта — по Chromium root store. Таймаут хендшейка — 5 секунд.
 
 ## Пример Конфигурации (блок `tls`)
@@ -65,7 +68,9 @@ tls:
   alps: false
   alps_use_new_codepoint: true
   session_ticket: false
+  psk_dhe_ke: null
   grease_enabled: false
+  grease_sigalgs_enabled: null
   enable_ech: true
   enable_ech_grease: false
   aes_hw_override: null
@@ -80,8 +85,9 @@ tls:
 
 ### `cipher_suites` — строгий порядок, два блока
 
-Список склеивается через `:` и уходит в `set_cipher_list`, а флаг
-`set_preserve_tls13_cipher_list(true)` сохраняет твой порядок как есть.
+Список делится по версиям: наборы TLS 1.3 уходят в `set_tls13_ciphers`,
+остальные склеиваются через `:` и уходят в `set_cipher_list`. Порядок
+внутри каждого блока сохраняется как есть.
 BoringSSL хранит наборы TLS 1.3 и TLS 1.2 двумя раздельными внутренними
 списками — перемешать их нельзя, BoringSSL всегда испустит два цельных
 блока (сначала TLS 1.3, потом TLS 1.2), как бы они ни были перемешаны в
@@ -314,21 +320,26 @@ zstd
   вообще (снимает/ставит опцию `NO_TICKET`). Каждое апстрим-соединение
   свежее, так что это влияет только на *присутствие* расширения ради
   отпечатка — реального возобновления сессии не происходит.
+- **`grease_sigalgs_enabled`** — вставляет GREASE-значения прямо в
+  список `signature_algorithms` (стиль Chrome 152+). Нужна git-сборка
+  btls; `null` оставляет дефолт BoringSSL.
+- **`psk_dhe_ke`** — управляет расширением `psk_key_exchange_modes`:
+  `false` ставит `NO_PSK_DHE_KE` и полностью убирает расширение (стиль
+  Firefox без session ticket), `true`/`null` оставляют дефолт.
 - **`alps`** — Application-Layer Protocol Settings. Отправляет ALPS-пейлоад
   для `h2`, закодированный из тех же `http2.settings` / `settings_order`,
   что настоящий HTTP/2 SETTINGS-фрейм (см. `HTTP2.ru.md`), — браузеры
   используют ровно ту же кодировку, отдельной настройки нет. Пустой
   `settings` — пустой ALPS-пейлоад.
 - **`alps_use_new_codepoint`** — какой кодпоинт ALPS-расширения слать:
-  `true` = новый (`17513`, стандарт современных браузеров), `false` =
-  старый экспериментальный. Имеет смысл только вместе с `alps: true`.
+  `true` = новый (`17613`, стандарт современных браузеров), `false` =
+  старый экспериментальный (`17513`). Имеет смысл только вместе с `alps: true`.
   Нужен для имитации Chrome 132+; для актуальных браузерных профилей
   держи `true`.
-- **`aes_hw_override`** — переопределяет решение BoringSSL про аппаратное
-  ускорение AES. `true` = всегда считать AES аппаратным (так делают
-  браузерные профили), `false` = всегда программный, `null` = решает
-  сама библиотека по CPU. Влияет на предпочтение AES против CHACHA20 на
-  машинах без ускорения, т.е. на реальные байты хендшейка.
+- **`aes_hw_override`** — поле сохранено для совместимости конфигов с
+  cray-профилями, но сейчас **no-op**: новый BoringSSL (git-сборка btls)
+  удалил `SSL_CTX_set_aes_hw_override`, так что библиотека всегда
+  решает по CPU сама.
 
 **### `delegated_credentials` — расширение, подключаемое по желанию**
 
@@ -401,6 +412,25 @@ ecdsa_sha1
 - GREASE-кодпоинты хэшеры вырезают до хэширования, так что
   `grease_enabled` / `enable_ech_grease` влияют на поведение мидлбоксов,
   а не на хэш.
+
+## Готовые профили и их проверка
+
+В `profiles/` лежат готовые конфиги для всех 139 пресетов cray
+(`profiles/<family>/<folder>.yaml`, генерируются
+`tools/gen_profiles.py`). Направьте прокси прямо на один из них или
+скопируйте его секции `tls:` / `http2:` / `http1:` в свой конфиг —
+см. `profiles/README.ru.md`.
+
+Проверить, что профиль реально кладёт на провод, можно инструментом
+`fingerprint_peet` (порт из cray): он строит каждый профиль этими же
+билдерами, снимает JA4 / Akamai-хеши с `tls.peet.ws` и сравнивает с
+`tools/wreq_expected.json`:
+
+```bash
+cargo run --bin fingerprint_peet                    # 95 записей из expected-json
+cargo run --bin fingerprint_peet -- --only chrome/v154
+cargo run --bin fingerprint_peet -- --all           # все профили на диске
+```
 
 ## TLS по доменам (`-d domain.yaml`)
 

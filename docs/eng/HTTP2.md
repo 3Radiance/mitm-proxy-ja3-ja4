@@ -18,7 +18,8 @@ browser ──HEADERS───────▶ proxy ──HEADERS (reordered)─
 
 `handle_h2` runs both handshakes concurrently with a 5-second timeout
 each: a plain server handshake toward the client, and a profiled client
-handshake toward upstream built by `build_upstream_h2_builder`. Every
+handshake toward upstream built by `http2_builder`
+(`src/h2_fingerprint/builder.rs`, ported from cray). Every
 request is then rebuilt through `apply_http_headers` (order + values)
 and sent upstream with the configured priority and `END_STREAM`
 placement; bodies stream without buffering, trailers included.
@@ -75,13 +76,14 @@ http2:
 ### `settings` — SETTINGS frame values
 
 Values advertised in the upstream SETTINGS frame (`set_settings_frame`).
-`null` omits the parameter entirely; `enable_push` is a plain bool and
-always sent:
+`null` omits the parameter entirely — that includes `enable_push`, which
+is optional like the rest: a value present in `settings` is only sent
+when its name also appears in `settings_order` (next section):
 
 | Field | Meaning |
 |---|---|
 | `header_table_size` | HPACK dynamic table size. `null` = omit. |
-| `enable_push` | Server push on/off. Always emitted. |
+| `enable_push` | Server push on/off. `null` = omit (also skips the ALPS codepoint). |
 | `max_concurrent_streams` | Max concurrently active streams. `null` = omit. |
 | `initial_window_size` | Per-stream flow-control window. |
 | `max_frame_size` | Max frame payload size. |
@@ -113,17 +115,23 @@ Names are case-insensitive. Unknown names are a handshake-time error
 fails fast on the first `h2` connection instead of silently producing
 a wrong fingerprint.
 
-Order is kept even for parameters without a value in `settings`: a
-`null` entry is not sent, but its position is reserved, so enabling it
-later lands it at its own place in the frame rather than at the end.
-Browser profiles keep all eight names in the list while assigning
-values to only some of them.
+Gating is strict (same semantics as cray): only settings named in
+`settings_order` are applied to the builder at all. A value present in
+`settings` but absent from the order list does not reach the wire —
+neither its value nor a crate default — which is how placeholder values
+in generated profiles (e.g. a formal `enable_push`) stay invisible.
+Browser profiles keep all eight names in the order while assigning
+values to only some of them; a name in the order with a `null` value
+simply emits nothing.
 
 ### `connection_window_update` — connection window
 
-`initial_connection_window_size` for the upstream connection: the
-connection-level flow-control window, independent from the per-stream
-`initial_window_size`. `null` (or missing) leaves the client's default.
+The connection-level flow-control **WINDOW_UPDATE increment**,
+independent from the per-stream `initial_window_size`. The field is the
+increment itself (what a browser capture shows); internally the builder
+adds the crate's 65535 default back, since
+`initial_connection_window_size` is the absolute window. `null` (or
+missing) leaves the client's default.
 Real browsers use distinctive large values here (e.g. `15663105` for
 Firefox), so this field matters more than it looks.
 
@@ -209,7 +217,9 @@ pseudo_headers_order:
 
 ### `headers_order` + `http_headers` — headers
 
-Two-stage pipeline (`apply_http_headers`):
+Two-stage pipeline (`apply_http_headers`, backed by the shared
+`build_header_list` in `src/config.rs` — the HTTP/1.1 profile uses the
+same glue):
 
 1. Walk `headers_order`; for each name take the value from
    `http_headers` if configured (`"value"` = replace, `null` = remove),

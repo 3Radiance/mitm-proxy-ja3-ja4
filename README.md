@@ -66,11 +66,32 @@ what the checker behind the upstream sees is your profile, byte for
 byte. The browser-facing side is generic: a forged certificate (issued
 on the fly, signed by your local CA) and the upstream's ALPN.
 
+## What this does not spoof
+
+The network fingerprint above can match another browser perfectly —
+but that only covers what leaves the machine as packets. Everything
+the **browser you actually run through the proxy** exposes from the
+inside stays yours, and any page's JavaScript can read it directly:
+
+- JS-visible environment: `navigator` properties (platform, cores,
+  memory, `userAgentData`), WebGL renderer strings, canvas/audio
+  fingerprints, installed fonts, screen size, color depth, touch;
+- locale signals: timezone, languages, date/time formats;
+- WebRTC ICE candidates and other APIs that leak local network details;
+- behavior and state a fingerprint can't fake: timing, mouse/keyboard
+  patterns, cookies and storage, extensions, browsing history patterns.
+
+A checker that fingerprints the page's JS environment instead of (or
+in addition to) the wire will see the real browser behind the perfect
+ClientHello. Match the JS-visible surface to the spoofed profile too —
+VM/browser profile separation, consistent timezone/locale, and
+residential egress all matter as much as the bytes below.
+
 ## What's configurable
 
 | Layer | Doc | In short |
 |---|---|---|
-| TLS (JA3/JA4) | [TLS](docs/eng/TLS.md) | Cipher order, curves + key shares, sigalgs, TLS version bounds, ALPN, extensions + exact order or Chrome-style permutation, GREASE, cert compression, OCSP/SCT/session ticket, ALPS + codepoint, AES override, trust anchors, live ECH over DoH with GREASE fallback. |
+| TLS (JA3/JA4) | [TLS](docs/eng/TLS.md) | Cipher order, curves + key shares, sigalgs, TLS version bounds, ALPN, extensions + exact order or Chrome-style permutation, GREASE + GREASE sigalgs, cert compression, OCSP/SCT/session ticket, PSK-DHE-KE mode, ALPS + codepoint, trust anchors, live ECH over DoH with GREASE fallback. |
 | HTTP/2 (Akamai) | [HTTP/2](docs/eng/HTTP2.md) | SETTINGS values + exact order (incl. extended CONNECT / RFC 9113), connection window, priorities, stream IDs, pseudo-header and header order, header replace/add/remove, `END_STREAM` placement, trailers, streaming bodies. |
 | HTTP/1.1 | [HTTP/2](docs/eng/HTTP2.md) | Same header order/override semantics for upstreams that don't negotiate `h2`. |
 | TCP (L4) | [TCP](docs/eng/TCP.md) | SYN rewriting in NFQUEUE — TTL, window, MSS, window scale, DF, timestamps, exact option order — per-domain marks, automatic iptables that clean up after themselves. |
@@ -80,6 +101,14 @@ differs from the base profile, everything else inherited. Different
 domains through one proxy instance can present completely different
 fingerprints — pair with per-domain ALPN behavior and Firefox
 Multi-Account Containers on the browser side.
+
+Don't want to shape one from scratch? `profiles/` ships ready-made
+configs for all 139 cray browser presets
+(`profiles/<family>/<folder>.yaml`) — run the proxy with one directly
+or copy its sections into yours. Verify what a profile really sends
+with `cargo run --bin fingerprint_peet` (captures JA4/Akamai from
+`tls.peet.ws` and compares with `tools/wreq_expected.json`). See
+[`profiles/README.md`](profiles/README.md).
 
 ## Quick start
 
@@ -180,20 +209,24 @@ default.
 ```
 src/
 ├── config.rs / domain.rs      # YAML profile model, parsers, per-domain overlays
-├── main.rs / logging.rs
+├── lib.rs                     # library root: modules + shared Data/ProxyConfig
+├── main.rs / logging.rs       # proxy binary
+├── bin/fingerprint_peet.rs    # JA4/Akamai checker against tls.peet.ws (manual tool)
 ├── proxy/                     # CONNECT parsing, SNI routing, upstream-first handshake
 │   ├── mod.rs
 │   ├── tcp.rs
 │   └── http.rs
 ├── tls_fingerprint/           # BoringSSL via btls/tokio-btls: connector builder,
 │   ├── mod.rs
-│   ├── tls.rs                 # per-connection key shares + ALPS, forged-cert acceptor
-│   ├── helpers.rs             # one helper per ClientHello knob, each validated
+│   ├── tls.rs                 # forged-cert acceptor, client-side handshake
+│   ├── builder.rs             # upstream connector builder (ported from cray), validated knobs
+│   ├── helpers.rs             # inbound select-certificate callback (MITM CA)
 │   ├── ech.rs                 # live ECH over DoH through the same fingerprint stack
 │   ├── cert.rs                # on-the-fly certs (rcgen), cached in moka
 │   └── compression.rs         # brotli / zlib / zstd decompressors
 ├── h2_fingerprint/           # profiled upstream h2: SETTINGS, priorities, headers
 │   ├── mod.rs
+│   ├── builder.rs             # upstream h2 client builder (ported from cray)
 │   ├── h2.rs / upstream.rs
 │   └── request.rs / request_body.rs / response.rs
 ├── h1_fingerprint/           # header order/content for non-h2 upstreams
@@ -202,6 +235,8 @@ src/
 └── tcp_fingerprint/          # NFQUEUE: syn.rs (SYN rebuild), tcp.rs (TTL/DF),
     ├── mod.rs
     └── syn.rs / tcp.rs / iptables.rs   iptables.rs (auto mangle rules)
+profiles/                      # 139 ready-made presets <family>/<folder>.yaml (from cray)
+tools/                         # gen_profiles.py (preset generator), wreq_expected.json
 ```
 
 Transport, L4, TLS and per-protocol fingerprinting stay in their own

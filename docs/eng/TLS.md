@@ -6,7 +6,9 @@ The upstream TLS connection is built entirely from the YAML profile:
 every byte of the ClientHello that fingerprinting sees — cipher order,
 extensions and their order, curves, signature algorithms, ALPN, GREASE,
 compression, ECH — is caller-controlled. The stack is BoringSSL via
-`btls` / `tokio-btls` (`src/tls_fingerprint/`).
+`btls` / `tokio-btls` (`src/tls_fingerprint/`), from the git build of
+`0x676e67/btls` (the same rev cray uses — crates.io `btls` lacks
+`set_tls13_ciphers` and GREASE-sigalgs support).
 
 ## Connection flow
 
@@ -27,13 +29,15 @@ a protocol the upstream connection doesn't speak. The client side uses a
 signed by the local CA, cached in `moka`) and an ALPN select callback
 replaying the upstream's choice (defaulting to `http/1.1`).
 
-The upstream `SslConnector` is assembled in
-`create_ssl_acceptor_upstream` (`src/tls_fingerprint/tls.rs`) in this
-order: cipher suites → TLS version bounds → ALPN → curves → signature
-algorithms → record size limit → certificate compression → GREASE → AES
-hardware override → extension permutation → OCSP → SCT → session ticket
-→ delegated credentials → extension order → trust anchors. ALPS and key
-shares are attached per connection, after the connector is built.
+The upstream `SslConnector` is assembled in `tls_builder`
+(`src/tls_fingerprint/builder.rs`, ported from cray's
+`layers/src/fingerprint/tls/builder.rs`) in this order: cipher suites →
+TLS version bounds → ALPN → curves → signature algorithms → record size
+limit → certificate compression → GREASE → GREASE sigalgs → AES hardware
+override (no-op, see the toggles below) → extension permutation → OCSP →
+SCT → session ticket → PSK-DHE-KE → delegated credentials → extension
+order → trust anchors. ALPS, key shares and ECH GREASE are attached per
+connection, after the connector is built.
 Verification uses the Chromium root
 store. Handshake timeout is 5 seconds.
 
@@ -66,7 +70,9 @@ tls:
   alps: false
   alps_use_new_codepoint: true
   session_ticket: false
+  psk_dhe_ke: null
   grease_enabled: false
+  grease_sigalgs_enabled: null
   enable_ech: true
   enable_ech_grease: false
   aes_hw_override: null
@@ -81,8 +87,9 @@ tls:
 
 ### `cipher_suites` — strict order, two blocks
 
-The list is joined with `:` and passed to `set_cipher_list`, with
-`set_preserve_tls13_cipher_list(true)` so your order survives verbatim.
+The list is split by version: TLS 1.3 suites go to `set_tls13_ciphers`,
+the rest are joined with `:` and passed to `set_cipher_list`. Each block
+keeps your order verbatim.
 BoringSSL keeps TLS 1.3 and TLS 1.2 suites as two separate internal
 lists — they can never be interleaved, and BoringSSL always emits them
 as two contiguous blocks (TLS 1.3 first, then TLS 1.2) regardless of how
@@ -315,21 +322,27 @@ Unknown names are a hard error, not a silent skip.
   (`NO_TICKET` option cleared/set). Each upstream connection is fresh, so
   this only controls the extension's *presence* for fingerprinting — no
   real session resumption happens.
+- **`grease_sigalgs_enabled`** — injects GREASE values into the
+  `signature_algorithms` list itself (Chrome 152+ style). Needs the git
+  btls build; `null` leaves BoringSSL's default.
+- **`psk_dhe_ke`** — controls the `psk_key_exchange_modes` extension:
+  `false` sets `NO_PSK_DHE_KE` and drops the extension entirely
+  (Firefox-without-session-ticket style), `true`/`null` leaves the
+  default.
 - **`alps`** — Application-Layer Protocol Settings. Sends an ALPS payload
   for `h2` encoded from the same `http2.settings` / `settings_order`
   used for the real HTTP/2 SETTINGS frame (see `HTTP2.md`) — browsers use
   that exact encoding, so no separate config exists. Empty `settings`
   means an empty ALPS payload.
 - **`alps_use_new_codepoint`** — which ALPS extension codepoint to use:
-  `true` = the new one (`17513`, standard in modern browsers), `false` =
-  the old experimental one. Only meaningful together with `alps: true`.
+  `true` = the new one (`17613`, standard in modern browsers), `false` =
+  the old experimental one (`17513`). Only meaningful together with `alps: true`.
   Needed to imitate Chrome 132+; keep it `true` for current browser
   profiles.
-- **`aes_hw_override`** — overrides BoringSSL's AES hardware-acceleration
-  decision. `true` = always treat AES as hardware-accelerated (what
-  browser profiles do), `false` = always software, `null` = let the
-  library decide from the CPU. Affects the AES-vs-CHACHA20 preference on
-  machines without acceleration, i.e. the actual handshake bytes.
+- **`aes_hw_override`** — retained for config compatibility with cray
+  profiles but currently a **no-op**: newer BoringSSL (the git btls
+  build) removed `SSL_CTX_set_aes_hw_override`, so the library always
+  decides from the CPU.
 
 ### `delegated_credentials` — opt-in extension
 
@@ -406,6 +419,25 @@ How the real config is resolved (only when `enable_ech` is `true`):
 - GREASE codepoints are stripped by the hashers before hashing, so
   `grease_enabled` / `enable_ech_grease` affect middlebox behavior, not
   the hash.
+
+## Ready-made profiles and verifying them
+
+`profiles/` ships ready-made configs for all 139 cray presets
+(`profiles/<family>/<folder>.yaml`, generated by
+`tools/gen_profiles.py`). Point the proxy at one directly, or copy its
+`tls:` / `http2:` / `http1:` sections into your own config — see
+`profiles/README.md`.
+
+To check what a profile actually puts on the wire, use the
+`fingerprint_peet` tool (ported from cray): it builds each profile with
+these same builders, captures the JA4 / Akamai hashes from
+`tls.peet.ws` and compares them with `tools/wreq_expected.json`:
+
+```bash
+cargo run --bin fingerprint_peet                    # the 95 expected entries
+cargo run --bin fingerprint_peet -- --only chrome/v154
+cargo run --bin fingerprint_peet -- --all           # every profile on disk
+```
 
 ## Per-domain TLS (`-d domain.yaml`)
 

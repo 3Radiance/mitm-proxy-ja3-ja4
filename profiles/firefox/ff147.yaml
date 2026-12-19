@@ -1,0 +1,197 @@
+# Fingerprint preset: firefox/ff147 (generated from cray conf/fingerprint/firefox/ff147/*.toml
+# by tools/gen_profiles.py). Presets come from wreq-util via cray's gen.py and may contain
+# inaccuracies; verify against a real capture before relying on them (see profiles/README.md).
+# `end_stream_on_headers: true` is a mitm-side default, not part of the cray preset.
+# Replace config.cert/config.key unless you run from the repo root.
+example:
+  config:
+    port: 9090
+    upstream_proxy: null
+    cert: "ca.crt"
+    key: "ca.key"
+  tcp:
+    mark: null
+    qnum_syn: 301
+    qnum_tcp: 302
+    auto_iptables: false
+    ttl: 64
+    window_size: 64240
+    mss: 1460
+    window_scale: 7
+    dont_fragment: true
+    timestamp: true
+    tcp_options_order:
+      - "mss"
+      - "sack_perm"
+      - "timestamp"
+      - "wscale"
+      - "nop"
+  tls:
+    cipher_suites:
+      - "TLS_AES_128_GCM_SHA256"
+      - "TLS_CHACHA20_POLY1305_SHA256"
+      - "TLS_AES_256_GCM_SHA384"
+      - "ECDHE-ECDSA-AES128-GCM-SHA256"
+      - "ECDHE-RSA-AES128-GCM-SHA256"
+      - "ECDHE-ECDSA-CHACHA20-POLY1305"
+      - "ECDHE-RSA-CHACHA20-POLY1305"
+      - "ECDHE-ECDSA-AES256-GCM-SHA384"
+      - "ECDHE-RSA-AES256-GCM-SHA384"
+      - "ECDHE-ECDSA-AES256-SHA"
+      - "ECDHE-ECDSA-AES128-SHA"
+      - "ECDHE-RSA-AES128-SHA"
+      - "ECDHE-RSA-AES256-SHA"
+      - "AES128-GCM-SHA256"
+      - "AES256-GCM-SHA384"
+      - "AES128-SHA"
+      - "AES256-SHA"
+    alpn:
+      - "h2"
+      - "http/1.1"
+    curves:
+      - "X25519MLKEM768"
+      - "X25519"
+      - "P-256"
+      - "P-384"
+      - "P-521"
+      - "ffdhe2048"
+      - "ffdhe3072"
+    key_shares:
+      - "X25519MLKEM768"
+      - "X25519"
+      - "P-256"
+    signature_algorithms:
+      - "ecdsa_secp256r1_sha256"
+      - "ecdsa_secp384r1_sha384"
+      - "ecdsa_secp521r1_sha512"
+      - "rsa_pss_rsae_sha256"
+      - "rsa_pss_rsae_sha384"
+      - "rsa_pss_rsae_sha512"
+      - "rsa_pkcs1_sha256"
+      - "rsa_pkcs1_sha384"
+      - "rsa_pkcs1_sha512"
+      - "ecdsa_sha1"
+      - "rsa_pkcs1_sha1"
+    extensions_order:
+      - "server_name"
+      - "extended_master_secret"
+      - "renegotiation_info"
+      - "supported_groups"
+      - "ec_point_formats"
+      - "session_ticket"
+      - "alpn"
+      - "status_request"
+      - "delegated_credentials"
+      - "certificate_timestamp"
+      - "key_share"
+      - "supported_versions"
+      - "signature_algorithms"
+      - "psk_key_exchange_modes"
+      - "record_size_limit"
+      - "cert_compression"
+      - "ech"
+    cert_compression:
+      - "zlib"
+      - "brotli"
+      - "zstd"
+    permute_extensions: null
+    status_request: true
+    signed_certificate_timestamp: true
+    alps: null
+    alps_use_new_codepoint: null
+    session_ticket: true
+    psk_dhe_ke: null
+    grease_enabled: null
+    grease_sigalgs_enabled: null
+    enable_ech: null
+    enable_ech_grease: true
+    aes_hw_override: true
+    min_tls_version: "tls1.2"
+    max_tls_version: "tls1.3"
+    trust_anchors: null
+    delegated_credentials:
+      - "ecdsa_secp256r1_sha256"
+      - "ecdsa_secp384r1_sha384"
+      - "ecdsa_secp521r1_sha512"
+      - "ecdsa_sha1"
+    record_size_limit: 16385
+    doh: null
+  http2:
+    settings:
+      header_table_size: 65536
+      enable_push: false
+      max_concurrent_streams: null
+      initial_window_size: 131072
+      max_frame_size: 16384
+      max_header_list_size: null
+      enable_connect_protocol: null
+      no_rfc7540_priorities: null
+    settings_order:
+      - "header_table_size"
+      - "enable_push"
+      - "initial_window_size"
+      - "max_frame_size"
+      - "enable_connect_protocol"
+      - "no_rfc7540_priorities"
+    connection_window_update: 12517377
+    initial_stream_id: 3
+    priority_frames: null
+    headers_priority:
+      exclusive: false
+      depends_on: 0
+      weight: 41
+    end_stream_on_headers: true
+    pseudo_headers_order:
+      - ":method"
+      - ":path"
+      - ":authority"
+      - ":scheme"
+    headers_order:
+      - "user-agent"
+      - "accept"
+      - "accept-language"
+      - "accept-encoding"
+      - "upgrade-insecure-requests"
+      - "sec-fetch-dest"
+      - "sec-fetch-mode"
+      - "sec-fetch-site"
+      - "sec-fetch-user"
+      - "priority"
+      - "te"
+    http_headers:
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:147.0) Gecko/20100101 Firefox/147.0"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      accept-language: "en-US,en;q=0.9"
+      accept-encoding: "gzip, deflate, br, zstd"
+      upgrade-insecure-requests: "1"
+      sec-fetch-dest: "document"
+      sec-fetch-mode: "navigate"
+      sec-fetch-site: "none"
+      sec-fetch-user: "?1"
+      priority: "u=0, i"
+      te: "trailers"
+  http1:
+    headers_order:
+      - "user-agent"
+      - "accept"
+      - "accept-language"
+      - "accept-encoding"
+      - "upgrade-insecure-requests"
+      - "sec-fetch-dest"
+      - "sec-fetch-mode"
+      - "sec-fetch-site"
+      - "sec-fetch-user"
+      - "priority"
+      - "te"
+    http_headers:
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:147.0) Gecko/20100101 Firefox/147.0"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      accept-language: "en-US,en;q=0.9"
+      accept-encoding: "gzip, deflate, br, zstd"
+      upgrade-insecure-requests: "1"
+      sec-fetch-dest: "document"
+      sec-fetch-mode: "navigate"
+      sec-fetch-site: "none"
+      sec-fetch-user: "?1"
+      priority: "u=0, i"
+      te: "trailers"

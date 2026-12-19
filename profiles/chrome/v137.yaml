@@ -1,0 +1,171 @@
+# Fingerprint preset: chrome/v137 (generated from cray conf/fingerprint/chrome/v137/*.toml
+# by tools/gen_profiles.py). Presets come from wreq-util via cray's gen.py and may contain
+# inaccuracies; verify against a real capture before relying on them (see profiles/README.md).
+# `end_stream_on_headers: true` is a mitm-side default, not part of the cray preset.
+# Replace config.cert/config.key unless you run from the repo root.
+example:
+  config:
+    port: 9090
+    upstream_proxy: null
+    cert: "ca.crt"
+    key: "ca.key"
+  tcp:
+    mark: null
+    qnum_syn: 301
+    qnum_tcp: 302
+    auto_iptables: false
+    ttl: 64
+    window_size: 64240
+    mss: 1460
+    window_scale: 7
+    dont_fragment: true
+    timestamp: true
+    tcp_options_order:
+      - "mss"
+      - "sack_perm"
+      - "timestamp"
+      - "wscale"
+      - "nop"
+  tls:
+    cipher_suites:
+      - "TLS_AES_128_GCM_SHA256"
+      - "TLS_AES_256_GCM_SHA384"
+      - "TLS_CHACHA20_POLY1305_SHA256"
+      - "ECDHE-ECDSA-AES128-GCM-SHA256"
+      - "ECDHE-RSA-AES128-GCM-SHA256"
+      - "ECDHE-ECDSA-AES256-GCM-SHA384"
+      - "ECDHE-RSA-AES256-GCM-SHA384"
+      - "ECDHE-ECDSA-CHACHA20-POLY1305"
+      - "ECDHE-RSA-CHACHA20-POLY1305"
+      - "ECDHE-RSA-AES128-SHA"
+      - "ECDHE-RSA-AES256-SHA"
+      - "AES128-GCM-SHA256"
+      - "AES256-GCM-SHA384"
+      - "AES128-SHA"
+      - "AES256-SHA"
+    alpn:
+      - "h2"
+      - "http/1.1"
+    curves:
+      - "X25519MLKEM768"
+      - "X25519"
+      - "P-256"
+      - "P-384"
+    key_shares: null
+    signature_algorithms:
+      - "ecdsa_secp256r1_sha256"
+      - "rsa_pss_rsae_sha256"
+      - "rsa_pkcs1_sha256"
+      - "ecdsa_secp384r1_sha384"
+      - "rsa_pss_rsae_sha384"
+      - "rsa_pkcs1_sha384"
+      - "rsa_pss_rsae_sha512"
+      - "rsa_pkcs1_sha512"
+    extensions_order: null
+    cert_compression:
+      - "brotli"
+    permute_extensions: true
+    status_request: true
+    signed_certificate_timestamp: true
+    alps: true
+    alps_use_new_codepoint: true
+    session_ticket: null
+    psk_dhe_ke: null
+    grease_enabled: true
+    grease_sigalgs_enabled: null
+    enable_ech: null
+    enable_ech_grease: true
+    aes_hw_override: true
+    min_tls_version: "tls1.2"
+    max_tls_version: "tls1.3"
+    trust_anchors: null
+    delegated_credentials: null
+    record_size_limit: null
+    doh: null
+  http2:
+    settings:
+      header_table_size: 65536
+      enable_push: false
+      max_concurrent_streams: null
+      initial_window_size: 6291456
+      max_frame_size: null
+      max_header_list_size: 262144
+      enable_connect_protocol: null
+      no_rfc7540_priorities: null
+    settings_order:
+      - "header_table_size"
+      - "enable_push"
+      - "initial_window_size"
+      - "max_header_list_size"
+      - "enable_connect_protocol"
+      - "no_rfc7540_priorities"
+    connection_window_update: 15663105
+    initial_stream_id: null
+    priority_frames: null
+    headers_priority:
+      exclusive: true
+      depends_on: 0
+      weight: 255
+    end_stream_on_headers: true
+    pseudo_headers_order:
+      - ":method"
+      - ":authority"
+      - ":scheme"
+      - ":path"
+    headers_order:
+      - "sec-ch-ua"
+      - "sec-ch-ua-mobile"
+      - "sec-ch-ua-platform"
+      - "upgrade-insecure-requests"
+      - "user-agent"
+      - "accept"
+      - "sec-fetch-site"
+      - "sec-fetch-mode"
+      - "sec-fetch-user"
+      - "sec-fetch-dest"
+      - "accept-encoding"
+      - "accept-language"
+      - "priority"
+    http_headers:
+      sec-ch-ua: "\"Google Chrome\";v=\"137\", \"Chromium\";v=\"137\", \"Not/A)Brand\";v=\"24\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"macOS\""
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      sec-fetch-site: "none"
+      sec-fetch-mode: "navigate"
+      sec-fetch-user: "?1"
+      sec-fetch-dest: "document"
+      accept-encoding: "gzip, deflate, br, zstd"
+      accept-language: "en-US,en;q=0.9"
+      priority: "u=0, i"
+  http1:
+    headers_order:
+      - "sec-ch-ua"
+      - "sec-ch-ua-mobile"
+      - "sec-ch-ua-platform"
+      - "upgrade-insecure-requests"
+      - "user-agent"
+      - "accept"
+      - "sec-fetch-site"
+      - "sec-fetch-mode"
+      - "sec-fetch-user"
+      - "sec-fetch-dest"
+      - "accept-encoding"
+      - "accept-language"
+      - "priority"
+    http_headers:
+      sec-ch-ua: "\"Google Chrome\";v=\"137\", \"Chromium\";v=\"137\", \"Not/A)Brand\";v=\"24\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"macOS\""
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      sec-fetch-site: "none"
+      sec-fetch-mode: "navigate"
+      sec-fetch-user: "?1"
+      sec-fetch-dest: "document"
+      accept-encoding: "gzip, deflate, br, zstd"
+      accept-language: "en-US,en;q=0.9"
+      priority: "u=0, i"

@@ -40,9 +40,7 @@ pub async fn handle_h1(
 
     let sender = Arc::new(Mutex::new(sender));
 
-    tokio::task::spawn(async move {
-        if let Err(_err) = conn.with_upgrades().await {}
-    });
+    tokio::task::spawn(async move { if let Err(_err) = conn.with_upgrades().await {} });
 
     let service = service_fn(move |mut req: http::Request<Incoming>| {
         let sender = sender.clone();

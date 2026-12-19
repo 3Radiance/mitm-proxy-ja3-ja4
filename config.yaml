@@ -83,7 +83,9 @@ example:
     alps: true
     alps_use_new_codepoint: true
     session_ticket: true
+    psk_dhe_ke: null
     grease_enabled: true
+    grease_sigalgs_enabled: true
     enable_ech: true
     enable_ech_grease: true
     aes_hw_override: null

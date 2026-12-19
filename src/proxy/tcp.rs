@@ -174,12 +174,12 @@ async fn handle(client: TcpStream, router: Arc<Router>) -> Result<()> {
     client.set_nodelay(true)?;
     remote.set_nodelay(true)?;
 
-    let remote_ssl = tls_fingerprint::tls::create_ssl_acceptor_upstream(handle.tls.clone()).await?;
+    let remote_ssl = tls_fingerprint::builder::tls_builder(&handle.tls)?;
 
     let mut ssl = remote_ssl.configure()?.into_ssl(&sni)?;
 
-    tls_fingerprint::helpers::set_key_shares(&mut ssl, &handle.tls)?;
-    tls_fingerprint::helpers::set_alps(&mut ssl, handle.http2.clone(), handle.tls.clone());
+    tls_fingerprint::builder::set_key_shares(&mut ssl, &handle.tls)?;
+    tls_fingerprint::builder::set_alps(&mut ssl, handle.http2.clone(), handle.tls.clone());
     tls_fingerprint::ech::set_ech(
         &mut ssl,
         handle.tls.clone(),

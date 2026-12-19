@@ -1,5 +1,5 @@
-use anyhow::Result;
 use crate::proxy::tcp::{ConnectionStatus, HTTP_403_FORBIDDEN};
+use anyhow::Result;
 use std::sync::Arc;
 use tokio::{io::AsyncWriteExt, net::TcpStream};
 

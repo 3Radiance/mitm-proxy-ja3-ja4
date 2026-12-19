@@ -1,5 +1,5 @@
 use crate::config::*;
-use crate::h2_fingerprint::upstream::*;
+use crate::h2_fingerprint::builder::http2_builder;
 use crate::proxy::http::HttpPacket;
 use crate::tls_fingerprint::ech::EchCache;
 use anyhow::Result;
@@ -32,7 +32,7 @@ pub async fn handle_h2(
     remote: SslStream<TcpStream>,
     proxydata: ConnectionData,
 ) -> Result<()> {
-    let upstream_builder = build_upstream_h2_builder(proxydata.http2.clone()).await?;
+    let upstream_builder = http2_builder(&proxydata.http2)?;
 
     let (server_res, upstream_res) = tokio::join!(
         tokio::time::timeout(Duration::from_secs(5), http2::server::handshake(client)),

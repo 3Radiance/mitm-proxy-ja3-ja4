@@ -72,7 +72,11 @@ pub struct PartialTlsConfig {
     #[serde(default)]
     pub session_ticket: Option<bool>,
     #[serde(default)]
+    pub psk_dhe_ke: Option<bool>,
+    #[serde(default)]
     pub grease_enabled: Option<bool>,
+    #[serde(default)]
+    pub grease_sigalgs_enabled: Option<bool>,
     #[serde(default)]
     pub enable_ech: Option<bool>,
     #[serde(default)]
@@ -246,7 +250,9 @@ impl PartialTlsConfig {
             alps: self.alps.or(base.alps),
             alps_use_new_codepoint: self.alps_use_new_codepoint.or(base.alps_use_new_codepoint),
             session_ticket: self.session_ticket.or(base.session_ticket),
+            psk_dhe_ke: self.psk_dhe_ke.or(base.psk_dhe_ke),
             grease_enabled: self.grease_enabled.or(base.grease_enabled),
+            grease_sigalgs_enabled: self.grease_sigalgs_enabled.or(base.grease_sigalgs_enabled),
             enable_ech: self.enable_ech.or(base.enable_ech),
             enable_ech_grease: self.enable_ech_grease.or(base.enable_ech_grease),
             aes_hw_override: self.aes_hw_override.or(base.aes_hw_override),
@@ -276,7 +282,7 @@ impl PartialSettings {
     pub fn merge_into(&self, base: &Settings) -> Settings {
         Settings {
             header_table_size: self.header_table_size.unwrap_or(base.header_table_size),
-            enable_push: self.enable_push.unwrap_or(base.enable_push),
+            enable_push: self.enable_push.or(base.enable_push),
             max_concurrent_streams: self
                 .max_concurrent_streams
                 .unwrap_or(base.max_concurrent_streams),

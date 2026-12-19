@@ -5,12 +5,12 @@ use tokio_btls::SslStream;
 
 use crate::{
     config::{Http2Config, TcpConfig, TlsConfig},
-    h2_fingerprint::upstream::build_upstream_h2_builder,
+    h2_fingerprint::builder::http2_builder,
     proxy::tcp::{upstream_connect, ConnectionStatus},
-    tls_fingerprint,
+    tls_fingerprint::builder::{set_alps, set_ech_grease, set_key_shares, tls_builder},
 };
 use btls::ssl::Ssl;
-use rand::seq::SliceRandom;
+use rand::seq::IndexedRandom;
 use std::sync::Arc;
 
 use hickory_proto::op::{Message, Query};
@@ -32,7 +32,7 @@ pub struct EchCache {
 }
 
 pub async fn set_ech(
-    ssl: &mut Ssl,
+    mut ssl: &mut Ssl,
     tls: Arc<TlsConfig>,
     tcp: Arc<TcpConfig>,
     http2: Arc<Http2Config>,
@@ -41,24 +41,20 @@ pub async fn set_ech(
     cache: Arc<EchCache>,
 ) -> Result<()> {
     if tls.enable_ech != Some(true) {
-        if tls.enable_ech_grease == Some(true) {
-            ssl.set_enable_ech_grease(true);
-        }
+        set_ech_grease(&mut ssl, &tls)?;
         return Ok(());
     }
 
     if target_domain.parse::<IpAddr>().is_ok() {
-        if tls.enable_ech_grease == Some(true) {
-            ssl.set_enable_ech_grease(true);
-        }
+        set_ech_grease(&mut ssl, &tls)?;
         return Ok(());
     }
     if let Some(ech_config) = cache.cache.get(target_domain).await {
         crate::log_tag!(debug, "ECH", "CACHE HIT: {}", target_domain);
         if let Some(config) = ech_config {
             ssl.set_ech_config_list(&config)?;
-        } else if tls.enable_ech_grease == Some(true) {
-            ssl.set_enable_ech_grease(true);
+        } else {
+            set_ech_grease(&mut ssl, &tls)?;
         }
 
         return Ok(());
@@ -75,15 +71,15 @@ pub async fn set_ech(
         crate::log_tag!(debug, "ECH", "CACHE HIT: {}", target_domain);
         if let Some(config) = ech_config {
             ssl.set_ech_config_list(&config)?;
-        } else if tls.enable_ech_grease == Some(true) {
-            ssl.set_enable_ech_grease(true);
+        } else {
+            set_ech_grease(&mut ssl, &tls)?;
         }
 
         return Ok(());
     }
 
     let doh_domain: &str = {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         tls.doh
             .as_ref()
             .and_then(|d| d.choose(&mut rng))
@@ -100,7 +96,7 @@ pub async fn set_ech(
     )
     .await?;
 
-    let upstream_builder = build_upstream_h2_builder(http2).await?;
+    let upstream_builder = http2_builder(&http2)?;
     let (doh_send, doh_conn) = tokio::time::timeout(
         Duration::from_secs(5),
         upstream_builder.handshake::<_, Bytes>(remote),
@@ -144,9 +140,7 @@ pub async fn set_ech(
                 .await;
         }
         None => {
-            if tls.enable_ech_grease == Some(true) {
-                ssl.set_enable_ech_grease(true);
-            }
+            set_ech_grease(&mut ssl, &tls)?;
             cache.cache.insert(target_domain.to_string(), None).await;
         }
     }
@@ -198,13 +192,13 @@ async fn upstream_for_ech(
 
     remote.set_nodelay(true)?;
 
-    let remote_ssl = tls_fingerprint::tls::create_ssl_acceptor_upstream(tls.clone()).await?;
+    let remote_ssl = tls_builder(&tls)?;
 
     let mut ssl = remote_ssl.configure()?.into_ssl(&doh_domain)?;
 
-    tls_fingerprint::helpers::set_key_shares(&mut ssl, &tls)?;
+    set_key_shares(&mut ssl, &tls)?;
 
-    tls_fingerprint::helpers::set_alps(&mut ssl, http2.clone(), tls.clone());
+    set_alps(&mut ssl, http2.clone(), tls.clone());
 
     let mut remote = SslStream::new(ssl, remote)?;
 

@@ -7,9 +7,9 @@ edition = "2021"
 tokio = { version = "1", features = ["full"] }
 httparse = "1.8"
 rcgen = { version = "0.13", features = ["x509-parser"] }
-btls = "0.5"
+btls = { git = "https://github.com/0x676e67/btls", rev = "7c07fbab70c6e9cb6dcae08c4311d2a72119f9b1", package = "btls" }
 time = "0.3"
-tokio-btls = "0.5"
+tokio-btls = { git = "https://github.com/0x676e67/btls", rev = "7c07fbab70c6e9cb6dcae08c4311d2a72119f9b1", package = "tokio-btls" }
 clap = { version = "4", features = ["derive"] }
 http2 = { version = "0.5.2", features = ["unstable"] }
 chromium-roots = "0.1.1"
@@ -20,14 +20,14 @@ flate2 = "1"
 zstd = "0.14"
 bytes = "1"
 http = "1.5.0"
-btls-sys = "0.5.6"
+btls-sys = { git = "https://github.com/0x676e67/btls", rev = "7c07fbab70c6e9cb6dcae08c4311d2a72119f9b1", package = "btls-sys" }
 foreign-types-shared = "0.3"
 moka = { version = "0.12", features = ["sync","future"] }
 hyper = { version = "1.0", features = ["full"] }
 hyper-util = { version = "0.1", features = ["full"] }
 http-body-util = "0.1"
 anyhow = "1.0"
-rand = "0.8"
+rand = { version = "0.9", features = ["small_rng"] }
 hickory-proto = "0.26.3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "chrono"] }

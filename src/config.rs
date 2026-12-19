@@ -77,7 +77,9 @@ pub struct TlsConfig {
     pub alps: Option<bool>,
     pub alps_use_new_codepoint: Option<bool>,
     pub session_ticket: Option<bool>,
+    pub psk_dhe_ke: Option<bool>,
     pub grease_enabled: Option<bool>,
+    pub grease_sigalgs_enabled: Option<bool>,
     pub enable_ech: Option<bool>,
     pub enable_ech_grease: Option<bool>,
     pub aes_hw_override: Option<bool>,
@@ -133,7 +135,8 @@ pub struct H2HeadersPriority {
 #[derive(Debug, Deserialize, Clone)]
 pub struct Settings {
     pub header_table_size: Option<u32>,
-    pub enable_push: bool,
+    #[serde(default)]
+    pub enable_push: Option<bool>,
     pub max_concurrent_streams: Option<u32>,
     pub initial_window_size: Option<u32>,
     pub max_frame_size: Option<u32>,
@@ -370,77 +373,11 @@ impl Http2Config {
         &self,
         incoming: &http::HeaderMap,
     ) -> anyhow::Result<Vec<(http::header::HeaderName, http::header::HeaderValue)>> {
-        use http::header::{HeaderName, HeaderValue};
-        use std::collections::HashSet;
-
-        let mut result = Vec::new();
-        let mut processed = HashSet::new();
-
-        if let Some(order) = &self.headers_order {
-            for configured_name in order {
-                let name_lower = configured_name.to_ascii_lowercase();
-
-                let name = HeaderName::from_bytes(name_lower.as_bytes()).map_err(|err| {
-                    anyhow::anyhow!("[H2] invalid header name '{configured_name}': {err}")
-                })?;
-
-                processed.insert(name.clone());
-
-                let configured_val = self
-                    .http_headers
-                    .as_ref()
-                    .and_then(|map| map.get(&name_lower));
-
-                match configured_val {
-                    Some(Some(value)) => {
-                        let value = HeaderValue::from_str(value).map_err(|err| {
-                            anyhow::anyhow!(
-                                "[H2] invalid value for header '{configured_name}': {err}"
-                            )
-                        })?;
-                        result.push((name, value));
-                    }
-                    Some(None) => {}
-                    None => {
-                        for value in incoming.get_all(&name).iter() {
-                            result.push((name.clone(), value.clone()));
-                        }
-                    }
-                }
-            }
-        }
-
-        if let Some(map) = &self.http_headers {
-            for (configured_name, configured_value) in map {
-                let name_lower = configured_name.to_ascii_lowercase();
-
-                let name = HeaderName::from_bytes(name_lower.as_bytes()).map_err(|err| {
-                    anyhow::anyhow!("[H2] invalid header name '{configured_name}': {err}")
-                })?;
-
-                if processed.contains(&name) {
-                    continue;
-                }
-
-                processed.insert(name.clone());
-
-                if let Some(value) = configured_value {
-                    let value = HeaderValue::from_str(value).map_err(|err| {
-                        anyhow::anyhow!("[H2] invalid value for header '{configured_name}': {err}")
-                    })?;
-                    result.push((name, value));
-                }
-            }
-        }
-
-        for (name, value) in incoming.iter() {
-            if processed.contains(name) {
-                continue;
-            }
-            result.push((name.clone(), value.clone()));
-        }
-
-        Ok(result)
+        build_header_list(
+            self.headers_order.as_ref(),
+            self.http_headers.as_ref(),
+            Some(incoming),
+        )
     }
 
     pub fn encode_alps_payload(&self) -> Vec<u8> {
@@ -456,9 +393,11 @@ impl Http2Config {
                             }
                         }
                         "enable_push" => {
-                            let val = if settings.enable_push { 1u32 } else { 0u32 };
-                            bytes.extend_from_slice(&2u16.to_be_bytes());
-                            bytes.extend_from_slice(&val.to_be_bytes());
+                            if let Some(val) = settings.enable_push {
+                                let val = if val { 1u32 } else { 0u32 };
+                                bytes.extend_from_slice(&2u16.to_be_bytes());
+                                bytes.extend_from_slice(&val.to_be_bytes());
+                            }
                         }
                         "max_concurrent_streams" => {
                             if let Some(val) = settings.max_concurrent_streams {
@@ -510,78 +449,101 @@ impl Http1Config {
         &self,
         incoming: &http::HeaderMap,
     ) -> anyhow::Result<Vec<(String, http::header::HeaderValue)>> {
-        use http::header::{HeaderName, HeaderValue};
-        use std::collections::HashSet;
+        build_header_list(
+            self.headers_order.as_ref(),
+            self.http_headers.as_ref(),
+            Some(incoming),
+        )
+        .map(|list| {
+            list.into_iter()
+                .map(|(name, value)| (name.as_str().to_string(), value))
+                .collect()
+        })
+    }
+}
 
-        let mut result = Vec::new();
-        let mut processed = HashSet::new();
+/// Shared header glue borrowed from cray (`layers/src/profiles/headers.rs`):
+/// emit `order` first (configured value wins, `Some(None)` drops the header,
+/// unconfigured names fall back to the incoming request), then any remaining
+/// configured headers, then any remaining incoming ones. Both the HTTP/1.1
+/// and HTTP/2 profiles go through this one function.
+pub fn build_header_list(
+    order: Option<&Vec<String>>,
+    map: Option<&HashMap<String, Option<String>>>,
+    incoming: Option<&http::HeaderMap>,
+) -> anyhow::Result<Vec<(http::header::HeaderName, http::header::HeaderValue)>> {
+    use http::header::{HeaderName, HeaderValue};
+    use std::collections::HashSet;
 
-        if let Some(order) = &self.headers_order {
-            for configured_name in order {
-                let name_lower = configured_name.to_ascii_lowercase();
+    let mut result = Vec::new();
+    let mut processed = HashSet::new();
 
-                let header_name = HeaderName::from_bytes(name_lower.as_bytes()).map_err(|err| {
-                    anyhow::anyhow!("[HTTP/1.1] invalid header name '{configured_name}': {err}")
-                })?;
+    if let Some(order) = order {
+        for configured_name in order {
+            let name_lower = configured_name.to_ascii_lowercase();
 
-                processed.insert(header_name.clone());
+            let name = HeaderName::from_bytes(name_lower.as_bytes()).map_err(|err| {
+                anyhow::anyhow!("[HEADERS] invalid header name '{configured_name}': {err}")
+            })?;
 
-                let configured_val = self
-                    .http_headers
-                    .as_ref()
-                    .and_then(|map| map.get(&name_lower));
+            processed.insert(name.clone());
 
-                match configured_val {
-                    Some(Some(value)) => {
-                        let value = HeaderValue::from_str(value).map_err(|err| {
-                            anyhow::anyhow!(
-                                "[HTTP/1.1] invalid value for header '{configured_name}': {err}"
-                            )
-                        })?;
-                        result.push((configured_name.clone(), value));
-                    }
-                    Some(None) => {}
-                    None => {
-                        for value in incoming.get_all(&header_name).iter() {
-                            result.push((configured_name.clone(), value.clone()));
+            let configured_val = map.as_ref().and_then(|m| m.get(&name_lower));
+
+            match configured_val {
+                Some(Some(value)) => {
+                    let value = HeaderValue::from_str(value).map_err(|err| {
+                        anyhow::anyhow!(
+                            "[HEADERS] invalid value for header '{configured_name}': {err}"
+                        )
+                    })?;
+                    result.push((name, value));
+                }
+                Some(None) => {}
+                None => {
+                    if let Some(incoming) = incoming {
+                        for value in incoming.get_all(&name).iter() {
+                            result.push((name.clone(), value.clone()));
                         }
                     }
                 }
             }
         }
-        if let Some(map) = &self.http_headers {
-            for (configured_name, configured_value) in map {
-                let name_lower = configured_name.to_ascii_lowercase();
+    }
 
-                let header_name = HeaderName::from_bytes(name_lower.as_bytes()).map_err(|err| {
-                    anyhow::anyhow!("[HTTP/1.1] invalid header name '{configured_name}': {err}")
+    if let Some(map) = map {
+        for (configured_name, configured_value) in map {
+            let name_lower = configured_name.to_ascii_lowercase();
+
+            let name = HeaderName::from_bytes(name_lower.as_bytes()).map_err(|err| {
+                anyhow::anyhow!("[HEADERS] invalid header name '{configured_name}': {err}")
+            })?;
+
+            if processed.contains(&name) {
+                continue;
+            }
+
+            processed.insert(name.clone());
+
+            if let Some(value) = configured_value {
+                let value = HeaderValue::from_str(value).map_err(|err| {
+                    anyhow::anyhow!("[HEADERS] invalid value for header '{configured_name}': {err}")
                 })?;
-
-                if processed.contains(&header_name) {
-                    continue;
-                }
-
-                processed.insert(header_name.clone());
-
-                if let Some(value) = configured_value {
-                    let value = HeaderValue::from_str(value).map_err(|err| {
-                        anyhow::anyhow!(
-                            "[HTTP/1.1] invalid value for header '{configured_name}': {err}"
-                        )
-                    })?;
-                    result.push((configured_name.clone(), value));
-                }
+                result.push((name, value));
             }
         }
+    }
+
+    if let Some(incoming) = incoming {
         for (name, value) in incoming.iter() {
             if processed.contains(name) {
                 continue;
             }
-            result.push((name.as_str().to_string(), value.clone()));
+            result.push((name.clone(), value.clone()));
         }
-
-        Ok(result)
     }
+
+    Ok(result)
 }
 
 fn empty_string_as_none<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>

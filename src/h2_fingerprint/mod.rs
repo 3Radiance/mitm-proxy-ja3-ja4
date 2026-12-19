@@ -1,3 +1,4 @@
+pub mod builder;
 pub mod h2;
 pub mod request;
 pub mod request_body;

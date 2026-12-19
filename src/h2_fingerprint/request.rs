@@ -1,3 +1,4 @@
+use crate::h2_fingerprint::builder::http2_builder;
 use crate::h2_fingerprint::h2::ConnectionData;
 use crate::h2_fingerprint::request_body::*;
 use crate::h2_fingerprint::response::*;
@@ -61,7 +62,7 @@ pub async fn handle_request(
         Ok(s) => s,
 
         Err(_) => {
-            let new_builder = match build_upstream_h2_builder(proxydata.http2.clone()).await {
+            let new_builder = match http2_builder(&proxydata.http2) {
                 Ok(b) => b,
                 Err(err) => {
                     crate::log_tag!(warn, "H2", "Reconnect builder failed: {err:?}");
